@@ -1,5 +1,5 @@
 {
-  "name": "council-mcp-server",
+  "name": "etzah-mcp-server",
   "private": true,
   "devDependencies": {
     "backlog.md": "1.55.3"

@@ -17,7 +17,7 @@ help:
 	@echo "  make type-check    Run type checking with mypy"
 	@echo "  make pre-commit    Run all pre-commit hooks"
 	@echo "  make clean         Clean up generated files"
-	@echo "  make update-mcp    Deploy to ~/.claude-mcp-servers/council (scripts/install.sh)"
+	@echo "  make update-mcp    Deploy to ~/.claude-mcp-servers/etzah (scripts/install.sh)"
 	@echo "  make check-models  Find registry model IDs OpenRouter no longer lists"
 
 install:
@@ -31,7 +31,7 @@ test:
 	$(PYTHON) -m pytest tests/ -v
 
 test-cov:
-	$(PYTHON) -m pytest tests/ -v --cov=council --cov-report=term-missing --cov-report=html
+	$(PYTHON) -m pytest tests/ -v --cov=etzah --cov-report=term-missing --cov-report=html
 
 lint:
 	$(PYTHON) -m ruff check src/ tests/ scripts/

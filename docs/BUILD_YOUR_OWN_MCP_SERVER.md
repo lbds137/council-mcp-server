@@ -614,7 +614,7 @@ LOG_LEVEL = os.environ.get("MCP_LOG_LEVEL", "ERROR")
 1. **Database Query Tool**: Allow Claude to query your database
 2. **API Integration**: Connect to any REST API
 3. **System Monitoring**: Check system stats, logs, etc.
-4. **Custom AI Models**: Integrate other AI models (as council does through OpenRouter)
+4. **Custom AI Models**: Integrate other AI models (as etzah does through OpenRouter)
 5. **Development Tools**: Linters, formatters, test runners
 6. **Communication Tools**: Send emails, Slack messages, etc.
 
@@ -631,19 +631,19 @@ LOG_LEVEL = os.environ.get("MCP_LOG_LEVEL", "ERROR")
 
 4. **Rate Limiting**: Implement rate limits for API calls
 
-## Real-World Example: Council
+## Real-World Example: Etzah
 
-Council, the server in this repository, lets Claude Code consult other model
+Etzah, the server in this repository, lets Claude Code consult other model
 families (GPT, Gemini, DeepSeek, Kimi, GLM, Qwen) through OpenRouter, and GLM
 through a Z.ai coding plan.
 
 ### Installation
 
 ```bash
-git clone https://github.com/lbds137/council-mcp-server.git
-cd council-mcp-server
+git clone https://github.com/lbds137/etzah-mcp-server.git
+cd etzah-mcp-server
 
-# Builds the single-file server, creates its venv in ~/.claude-mcp-servers/council,
+# Builds the single-file server, creates its venv in ~/.claude-mcp-servers/etzah,
 # and prints the `claude mcp add` command to register it with user scope
 ./scripts/install.sh
 
@@ -651,7 +651,7 @@ cd council-mcp-server
 ./scripts/set-secret.sh OPENROUTER_API_KEY
 ```
 
-Then run `/mcp` in Claude Code to check that council is connected.
+Then run `/mcp` in Claude Code to check that etzah is connected.
 
 ### Available Tools
 

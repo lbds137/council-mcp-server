@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to the Council MCP Server will be documented in this file.
+All notable changes to the Etzah MCP Server will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
@@ -22,15 +22,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Type annotations throughout the codebase
 
 ### Changed
+- Renamed the product from Council to Etzah: repository, Python distribution and module (council -> etzah), npm name, install location (~/.claude-mcp-servers/etzah), log and runtime paths, env var prefix (COUNCIL_* -> ETZAH_*), and docs. The MCP registration key and tool names are unchanged in this release.
 - Credentials decrypt on the server's first tool call instead of at startup: a session that never calls a tool never touches the TPM (about 3 s of TPM time per start; ~10 starts/day with 0 tool calls/day measured 2026-11-10), and the first call pays the ~3 s decrypt instead. A key already set in the environment still decrypts at initialize so the manager sees every stored key; a `.env`-introduced key defers, and the stored credential still beats it
 - Log lines carry the PID (`%(process)d`), so interleaved server starts are distinguishable
-- `scripts/install.sh` installs the `council` package, as of the checked-out commit and straight from git, into the server venv instead of copying a generated single-file bundle; uncommitted changes don't ship; `launcher.py` just runs `council.main`. The deployed server is the code the tests run. The install writes the deployed commit to `INSTALLED`; roll back by reinstalling an earlier commit. The bundler (`scripts/bundler.py`), the committed `server.py`, and `requirements.txt` (a duplicate of `setup.py`'s dependencies) are gone
+- `scripts/install.sh` installs the `etzah` package, as of the checked-out commit and straight from git, into the server venv instead of copying a generated single-file bundle; uncommitted changes don't ship; `launcher.py` just runs `etzah.main`. The deployed server is the code the tests run. The install writes the deployed commit to `INSTALLED`; roll back by reinstalling an earlier commit. The bundler (`scripts/bundler.py`), the committed `server.py`, and `requirements.txt` (a duplicate of `setup.py`'s dependencies) are gone
 - `test_cases` sends code and feature descriptions with one neutral prompt instead of guessing which it got by keywords (it read "Users can classify tickets" as code)
 - `debate` rejects more explicit models than positions, instead of silently leaving the extra models out; `recommend_model`'s "left out" note names only models that would otherwise have been listed
 - All API keys live in one encrypted credential, `keys.cred`, so startup needs one TPM decrypt (about 3.5 s instead of about 7 s with two keys). `set-secret.sh NAME` adds or replaces one key in it; older per-key `NAME.cred` files still load for names it lacks
 - Linting and formatting moved from flake8, black and isort to ruff, which also runs bugbear and pyupgrade rules; annotations use the Python 3.12 forms (`dict[...]`, `X | None`), and the two `str, Enum` classes are `StrEnum`
 - Model registry refreshed to September 2026 and keyed on OpenRouter's floating `~vendor/family-latest` aliases, so new releases are picked up without edits
-- Anthropic models removed from the registry and all recommendations: Claude Code can spawn its own Claude agents, so council covers other families. Recommendations draw on OpenAI, Google, DeepSeek, Kimi, GLM and Qwen; xAI, MiniMax and Mistral are rated for `list_models`
+- Anthropic models removed from the registry and all recommendations: Claude Code can spawn its own Claude agents, so etzah covers other families. Recommendations draw on OpenAI, Google, DeepSeek, Kimi, GLM and Qwen; xAI, MiniMax and Mistral are rated for `list_models`
 - Default model is now `~openai/gpt-sol-latest` (GPT-6 Sol)
 - `server_info`'s quick guide is generated from the registry instead of a hand-written copy
 - `recommend_model` prints full model IDs, which is what the `model` parameter accepts
@@ -40,7 +41,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - xAI (Grok) models: the `~x-ai/grok-latest` registry entry is gone, and `test_no_xai_models` keeps xAI out of the registry, the recommendations and the free tier. The owner doesn't use Grok, on ethical grounds. An explicit `model=` override still reaches any OpenRouter model
 - The Gemini-era debate protocol (it called a tool that no longer existed and nothing could reach it)
 - `ConversationMemory` and its models: nothing wrote to it, so `server_info` always showed zero turns. `server_info` now reports the number of open conversations instead
-- The `BaseTool` compatibility class, the `GeminiMCPServer` alias, and the unused `council_manager` lookups in `list_models` and `set_model`
+- The `BaseTool` compatibility class, the `GeminiMCPServer` alias, and the unused `etzah_manager` lookups in `list_models` and `set_model`
 - Stale Gemini-era files: `TEST_STATUS.md`, `TEST_COVERAGE_REPORT.md`, `test_runner.sh`, `run_tests.py`, and `docs/` pages for v3 migration, PyCharm, troubleshooting and old review suggestions
 
 ### Fixed
@@ -49,7 +50,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The response cache served stale results: every tool was cached for an hour keyed on its arguments alone, so `set_model` could report a switch that didn't happen, a question after a model switch got the old model's answer, and a repeated conversation message never reached the model. Only tools whose answer depends on their input alone are cached now, and the key names the model
 - Tool discovery from source registered no tools (it looked for `BaseTool` subclasses; the tools subclass `MCPTool`). Only the bundle worked, through its own discovery
 - A failed conversation reply left the unanswered message in the session, so a retry sent it twice
-- OpenRouter's model list never refreshed, and a failed fetch looked like an empty catalog; it now refreshes per `COUNCIL_CACHE_TTL`, and a failed first fetch is reported as an error
+- OpenRouter's model list never refreshed, and a failed fetch looked like an empty catalog; it now refreshes per `ETZAH_CACHE_TTL`, and a failed first fetch is reported as an error
 - OpenRouter errors are classified by HTTP status, and the SDK's "Request timed out." counts as retryable
 - The orchestrator kept every tool result in memory for the life of the process; it keeps counters now
 - The bundler no longer regex-rewrites the orchestrator; the bundle runs the source orchestrator as written
@@ -96,6 +97,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Environment variable configuration
 - Comprehensive test suite
 
-[Unreleased]: https://github.com/lbds137/council-mcp-server/compare/v2.0.0...HEAD
-[2.0.0]: https://github.com/lbds137/council-mcp-server/compare/v1.0.0...v2.0.0
-[1.0.0]: https://github.com/lbds137/council-mcp-server/releases/tag/v1.0.0
+[Unreleased]: https://github.com/lbds137/etzah-mcp-server/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/lbds137/etzah-mcp-server/compare/v1.0.0...v2.0.0
+[1.0.0]: https://github.com/lbds137/etzah-mcp-server/releases/tag/v1.0.0

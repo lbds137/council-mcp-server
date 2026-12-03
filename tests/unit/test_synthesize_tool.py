@@ -6,7 +6,7 @@ from unittest.mock import Mock, patch
 
 import pytest
 
-from council.tools.synthesize import SynthesizeTool
+from etzah.tools.synthesize import SynthesizeTool
 
 PERSPECTIVES = [
     {"source": "Backend team", "content": "Use Postgres for everything."},
@@ -26,7 +26,7 @@ def manager():
 def server(manager):
     """Install a fake server instance that exposes the manager."""
     instance = SimpleNamespace(model_manager=manager)
-    with patch("council._server_instance", instance):
+    with patch("etzah._server_instance", instance):
         yield instance
 
 
@@ -160,7 +160,7 @@ class TestSynthesizeToolExecute:
     @pytest.mark.asyncio
     async def test_manager_unavailable(self):
         """With no server instance, the tool reports it."""
-        with patch("council._server_instance", None):
+        with patch("etzah._server_instance", None):
             result = await SynthesizeTool().execute({"topic": "x", "perspectives": PERSPECTIVES})
         assert result.success is False
         assert result.error == "Model manager not available"

@@ -1,4 +1,4 @@
-project_name: "council-mcp-server"
+project_name: "etzah-mcp-server"
 default_status: "To Do"
 statuses: ["To Do", "In Progress", "Done", "Deferred"]
 labels: [credentials, providers, tools, observability, perf, ci, tests, deferred]

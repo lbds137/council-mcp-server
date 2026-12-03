@@ -4,7 +4,7 @@ from unittest.mock import Mock, patch
 
 import pytest
 
-from council.tools.refactor import RefactorTool
+from etzah.tools.refactor import RefactorTool
 
 
 class TestRefactorTool:
@@ -117,7 +117,7 @@ class TestRefactorTool:
         mock_manager = Mock()
         mock_manager.generate_content.return_value = mock_response
 
-        with patch("council._server_instance") as mock_server:
+        with patch("etzah._server_instance") as mock_server:
             mock_server.model_manager = mock_manager
 
             result = await tool.execute(
@@ -136,7 +136,7 @@ class TestRefactorTool:
         """Test execute with additional context."""
         mock_response = ("Refactoring plan with context", "test-model")
 
-        with patch("council._server_instance") as mock_server:
+        with patch("etzah._server_instance") as mock_server:
             mock_manager = Mock()
             mock_manager.generate_content.return_value = mock_response
             mock_server.model_manager = mock_manager
@@ -159,7 +159,7 @@ class TestRefactorTool:
         """Test execute with non-Python language."""
         mock_response = ("JavaScript refactoring", "test-model")
 
-        with patch("council._server_instance") as mock_server:
+        with patch("etzah._server_instance") as mock_server:
             mock_manager = Mock()
             mock_manager.generate_content.return_value = mock_response
             mock_server.model_manager = mock_manager
@@ -281,7 +281,7 @@ class TestRefactorToolIntegration:
         """Test execute with model override."""
         mock_response = ("Refactored by opus", "anthropic/claude-3-opus")
 
-        with patch("council._server_instance") as mock_server:
+        with patch("etzah._server_instance") as mock_server:
             mock_manager = Mock()
             mock_manager.generate_content.return_value = mock_response
             mock_server.model_manager = mock_manager
@@ -302,7 +302,7 @@ class TestRefactorToolIntegration:
     @pytest.mark.asyncio
     async def test_execute_error_handling(self, tool):
         """Test error handling when model manager fails."""
-        with patch("council._server_instance") as mock_server:
+        with patch("etzah._server_instance") as mock_server:
             mock_manager = Mock()
             mock_manager.generate_content.side_effect = Exception("API Error")
             mock_server.model_manager = mock_manager

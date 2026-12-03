@@ -4,7 +4,7 @@ from unittest.mock import Mock, patch
 
 import pytest
 
-from council.tools.debug import DebugTool
+from etzah.tools.debug import DebugTool
 
 
 class TestDebugTool:
@@ -87,7 +87,7 @@ class TestDebugTool:
         mock_manager = Mock()
         mock_manager.generate_content.return_value = mock_response
 
-        with patch("council._server_instance") as mock_server:
+        with patch("etzah._server_instance") as mock_server:
             mock_server.model_manager = mock_manager
 
             result = await tool.execute(
@@ -106,7 +106,7 @@ class TestDebugTool:
         """Test debug with previous attempts."""
         mock_response = ("Analysis result", "test-model")
 
-        with patch("council._server_instance") as mock_server:
+        with patch("etzah._server_instance") as mock_server:
             mock_manager = Mock()
             mock_manager.generate_content.return_value = mock_response
             mock_server.model_manager = mock_manager
@@ -130,7 +130,7 @@ class TestDebugTool:
         """Test debug with stack trace."""
         mock_response = ("Analysis with trace", "test-model")
 
-        with patch("council._server_instance") as mock_server:
+        with patch("etzah._server_instance") as mock_server:
             mock_manager = Mock()
             mock_manager.generate_content.return_value = mock_response
             mock_server.model_manager = mock_manager
@@ -261,7 +261,7 @@ class TestDebugToolSessionIntegration:
     def test_get_session_context_no_session(self, tool):
         """Test _get_session_context with no session."""
         # Reset session manager
-        import council.tools.conversation as conv_module
+        import etzah.tools.conversation as conv_module
 
         conv_module._session_manager = None
 
@@ -272,12 +272,12 @@ class TestDebugToolSessionIntegration:
     @pytest.mark.asyncio
     async def test_get_session_context_with_session(self, tool):
         """Test _get_session_context with existing session."""
-        import council.tools.conversation as conv_module
+        import etzah.tools.conversation as conv_module
 
         conv_module._session_manager = None
 
         # Create a session with some turns
-        from council.tools.conversation import StartConversationTool, get_session_manager
+        from etzah.tools.conversation import StartConversationTool, get_session_manager
 
         start_tool = StartConversationTool()
         await start_tool.execute({"model": "test-model"})

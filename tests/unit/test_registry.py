@@ -4,8 +4,8 @@ from pathlib import Path
 from typing import Any
 from unittest.mock import patch
 
-from council.core.registry import ToolRegistry
-from council.tools.base import MCPTool, ToolOutput
+from etzah.core.registry import ToolRegistry
+from etzah.tools.base import MCPTool, ToolOutput
 
 
 class MockTool(MCPTool):
@@ -66,7 +66,7 @@ class TestToolRegistry:
         registry.discover_tools()
         count = len(registry.list_tools())
 
-        with patch("council.core.registry.logger") as mock_logger:
+        with patch("etzah.core.registry.logger") as mock_logger:
             registry.discover_tools()
 
         assert len(registry.list_tools()) == count
@@ -137,7 +137,7 @@ class TestToolRegistry:
 
     def test_discover_tools_handles_errors(self):
         """Test that discovery handles import errors gracefully."""
-        with patch("council.core.registry.logger") as mock_logger:
+        with patch("etzah.core.registry.logger") as mock_logger:
             with patch("pathlib.Path.glob") as mock_glob:
                 with patch("importlib.import_module") as mock_import:
                     mock_glob.return_value = [Path("bad_tool.py")]

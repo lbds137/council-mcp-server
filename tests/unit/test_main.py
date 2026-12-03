@@ -8,7 +8,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from council.main import CouncilMCPServer, main
+from etzah.main import EtzahMCPServer, main
 
 
 @pytest.fixture(autouse=True)
@@ -19,70 +19,70 @@ def mock_env_loading(request):
         yield
     else:
         with (
-            patch.object(CouncilMCPServer, "_load_env_file"),
-            patch.object(CouncilMCPServer, "_load_credentials"),
+            patch.object(EtzahMCPServer, "_load_env_file"),
+            patch.object(EtzahMCPServer, "_load_credentials"),
         ):
             yield
 
 
-class TestCouncilMCPServer:
-    """Test the CouncilMCPServer class."""
+class TestEtzahMCPServer:
+    """Test the EtzahMCPServer class."""
 
-    @patch("council.main.JsonRpcServer")
+    @patch("etzah.main.JsonRpcServer")
     def test_init_does_not_load_credentials(self, mock_json_rpc):
         """Credentials decrypt lazily on the first tool call, not at construction."""
         with (
-            patch.object(CouncilMCPServer, "_load_credentials") as mock_credentials,
-            patch.object(CouncilMCPServer, "_load_env_file") as mock_env_file,
+            patch.object(EtzahMCPServer, "_load_credentials") as mock_credentials,
+            patch.object(EtzahMCPServer, "_load_env_file") as mock_env_file,
         ):
-            CouncilMCPServer()
+            EtzahMCPServer()
 
         mock_credentials.assert_not_called()
         mock_env_file.assert_called_once()
 
-    @patch("council.main.load_credentials")
-    @patch.object(CouncilMCPServer, "_launcher_dir", return_value="/opt/council")
+    @patch("etzah.main.load_credentials")
+    @patch.object(EtzahMCPServer, "_launcher_dir", return_value="/opt/etzah")
     def test_load_credentials_directory(self, _launcher_dir, mock_load, monkeypatch):
-        """Test credentials come from COUNCIL_CREDENTIALS_DIR, else beside the launcher."""
-        server = CouncilMCPServer.__new__(CouncilMCPServer)
+        """Test credentials come from ETZAH_CREDENTIALS_DIR, else beside the launcher."""
+        server = EtzahMCPServer.__new__(EtzahMCPServer)
         server._env_file_vars = {"FROM_DOTENV"}
 
-        monkeypatch.setenv("COUNCIL_CREDENTIALS_DIR", "/custom/creds")
+        monkeypatch.setenv("ETZAH_CREDENTIALS_DIR", "/custom/creds")
         server._load_credentials()
         mock_load.assert_called_once()
         assert mock_load.call_args.args == ("/custom/creds",)
         assert mock_load.call_args.kwargs["overrides"] == {"FROM_DOTENV"}
 
         mock_load.reset_mock()
-        monkeypatch.delenv("COUNCIL_CREDENTIALS_DIR")
+        monkeypatch.delenv("ETZAH_CREDENTIALS_DIR")
         server._load_credentials()
         mock_load.assert_called_once()
-        assert mock_load.call_args.args == (os.path.join("/opt/council", "credentials"),)
+        assert mock_load.call_args.args == (os.path.join("/opt/etzah", "credentials"),)
         assert mock_load.call_args.kwargs["overrides"] == {"FROM_DOTENV"}
 
-    @patch("council.main.JsonRpcServer")
-    @patch("council.main.ToolRegistry")
-    @patch("council.main.ResponseCache")
+    @patch("etzah.main.JsonRpcServer")
+    @patch("etzah.main.ToolRegistry")
+    @patch("etzah.main.ResponseCache")
     def test_init(self, mock_cache, mock_registry, mock_json_rpc):
         """Test server initialization."""
-        server = CouncilMCPServer()
+        server = EtzahMCPServer()
 
         # Verify components are initialized
         assert server.model_manager is None  # Not initialized until API key is set
         mock_registry.assert_called_once()
         mock_cache.assert_called_once_with(max_size=100, ttl_seconds=3600)
-        mock_json_rpc.assert_called_once_with("council-mcp-server")
+        mock_json_rpc.assert_called_once_with("etzah-mcp-server")
 
         # Verify server instance is registered globally
-        import council
+        import etzah
 
-        assert council._server_instance == server
+        assert etzah._server_instance == server
 
     @patch.dict(os.environ, {"OPENROUTER_API_KEY": "test-api-key"})
-    @patch("council.main.ModelManager")
+    @patch("etzah.main.ModelManager")
     def test_initialize_model_manager_with_api_key(self, mock_model_manager):
         """Test model manager initialization with API key."""
-        server = CouncilMCPServer()
+        server = EtzahMCPServer()
         result = server._initialize_model_manager()
 
         assert result is True
@@ -92,7 +92,7 @@ class TestCouncilMCPServer:
     @patch.dict(os.environ, {}, clear=True)
     def test_initialize_model_manager_without_api_key(self):
         """Test model manager initialization without API key."""
-        server = CouncilMCPServer()
+        server = EtzahMCPServer()
         result = server._initialize_model_manager()
 
         assert result is False
@@ -101,8 +101,8 @@ class TestCouncilMCPServer:
     @patch.dict(os.environ, {"OPENROUTER_API_KEY": "test-api-key"})
     def test_initialize_model_manager_logs_init(self, caplog):
         """Test that model manager initialization is logged."""
-        server = CouncilMCPServer()
-        with patch("council.main.ModelManager"):
+        server = EtzahMCPServer()
+        with patch("etzah.main.ModelManager"):
             server._initialize_model_manager()
 
         # Server should initialize successfully with API key
@@ -110,7 +110,7 @@ class TestCouncilMCPServer:
 
     def test_setup_handlers(self):
         """Test that JSON-RPC handlers are registered."""
-        server = CouncilMCPServer()
+        server = EtzahMCPServer()
 
         # Verify handlers are registered
         expected_methods = ["initialize", "tools/list", "tools/call"]
@@ -118,44 +118,44 @@ class TestCouncilMCPServer:
         for method in expected_methods:
             assert method in server.server._handlers
 
-    @patch("council.main.HAS_DOTENV", True)
-    @patch("council.main.load_dotenv")
-    @patch("council.main.os.path.exists")
-    @patch("council.main.os.path.abspath")
-    @patch("council.main.os.path.dirname")
-    @patch("council.main.sys.argv", ["launcher.py"])
+    @patch("etzah.main.HAS_DOTENV", True)
+    @patch("etzah.main.load_dotenv")
+    @patch("etzah.main.os.path.exists")
+    @patch("etzah.main.os.path.abspath")
+    @patch("etzah.main.os.path.dirname")
+    @patch("etzah.main.sys.argv", ["launcher.py"])
     def test_load_env_file_from_launcher_dir(
         self, mock_dirname, mock_abspath, mock_exists, mock_load_dotenv
     ):
         """Test .env loading from launcher directory at startup."""
         # Mock path resolution
         mock_abspath.side_effect = lambda x: {
-            "launcher.py": "/home/user/.claude-mcp-servers/council/launcher.py",
-            __file__: "/home/user/.claude-mcp-servers/council/main.py",
+            "launcher.py": "/home/user/.claude-mcp-servers/etzah/launcher.py",
+            __file__: "/home/user/.claude-mcp-servers/etzah/main.py",
         }.get(x, x)
         mock_dirname.side_effect = [
-            "/home/user/.claude-mcp-servers/council",  # main_dir
+            "/home/user/.claude-mcp-servers/etzah",  # main_dir
             "/home/user/.claude-mcp-servers",  # parent_dir
-            "/home/user/.claude-mcp-servers/council",  # script_dir
+            "/home/user/.claude-mcp-servers/etzah",  # script_dir
         ]
 
         # Mock that .env exists in the launcher directory
         def exists_side_effect(path):
-            return path == "/home/user/.claude-mcp-servers/council/.env"
+            return path == "/home/user/.claude-mcp-servers/etzah/.env"
 
         mock_exists.side_effect = exists_side_effect
 
         # Create a minimal server and test _load_env_file directly
-        server = object.__new__(CouncilMCPServer)
+        server = object.__new__(EtzahMCPServer)
         server._load_env_file()
 
         # Verify .env was loaded from the launcher directory
-        mock_load_dotenv.assert_called_with("/home/user/.claude-mcp-servers/council/.env")
+        mock_load_dotenv.assert_called_with("/home/user/.claude-mcp-servers/etzah/.env")
 
-    @patch("council.main.HAS_DOTENV", True)
-    @patch("council.main.load_dotenv")
-    @patch("council.main.os.path.exists")
-    @patch("council.main.os.getcwd")
+    @patch("etzah.main.HAS_DOTENV", True)
+    @patch("etzah.main.load_dotenv")
+    @patch("etzah.main.os.path.exists")
+    @patch("etzah.main.os.getcwd")
     def test_load_env_file_fallback_to_cwd(self, mock_getcwd, mock_exists, mock_load_dotenv):
         """Test .env loading falls back to current working directory."""
         mock_getcwd.return_value = "/home/user/project"
@@ -167,22 +167,22 @@ class TestCouncilMCPServer:
         mock_exists.side_effect = exists_side_effect
 
         # Create a minimal server and test _load_env_file directly
-        server = object.__new__(CouncilMCPServer)
+        server = object.__new__(EtzahMCPServer)
         server._load_env_file()
 
         # Verify .env was loaded from cwd
         mock_load_dotenv.assert_called_with("/home/user/project/.env")
 
-    @patch("council.main.HAS_DOTENV", True)
-    @patch("council.main.load_dotenv")
-    @patch("council.main.os.path.exists")
+    @patch("etzah.main.HAS_DOTENV", True)
+    @patch("etzah.main.load_dotenv")
+    @patch("etzah.main.os.path.exists")
     def test_load_env_file_no_env_file(self, mock_exists, mock_load_dotenv):
         """Test .env loading when no .env file exists."""
         # Mock that no .env files exist
         mock_exists.return_value = False
 
         # Create a minimal server and test _load_env_file directly
-        server = object.__new__(CouncilMCPServer)
+        server = object.__new__(EtzahMCPServer)
         server._load_env_file()
 
         # Verify load_dotenv was called without arguments as fallback
@@ -190,26 +190,26 @@ class TestCouncilMCPServer:
 
     def test_load_env_file_records_introduced_names(self, tmp_path, monkeypatch):
         """_env_file_vars holds exactly the names the .env file introduced."""
-        monkeypatch.setenv("COUNCIL_TEST_PRESET", "already-here")
-        (tmp_path / ".env").write_text("COUNCIL_TEST_VAR=introduced\n")
+        monkeypatch.setenv("ETZAH_TEST_PRESET", "already-here")
+        (tmp_path / ".env").write_text("ETZAH_TEST_VAR=introduced\n")
         monkeypatch.chdir(tmp_path)
 
-        server = object.__new__(CouncilMCPServer)
+        server = object.__new__(EtzahMCPServer)
         server._env_file_vars = set()
         try:
             server._load_env_file()
 
-            assert server._env_file_vars == {"COUNCIL_TEST_VAR"}
+            assert server._env_file_vars == {"ETZAH_TEST_VAR"}
         finally:
-            os.environ.pop("COUNCIL_TEST_VAR", None)
+            os.environ.pop("ETZAH_TEST_VAR", None)
 
-    @patch("council.main.HAS_DOTENV", True)
-    @patch("council.main.load_dotenv")
-    @patch("council.main.os.path.exists")
-    @patch("council.main.os.path.abspath")
-    @patch("council.main.os.path.dirname")
-    @patch("council.main.os.getcwd")
-    @patch("council.main.sys.argv", ["/usr/bin/python3"])
+    @patch("etzah.main.HAS_DOTENV", True)
+    @patch("etzah.main.load_dotenv")
+    @patch("etzah.main.os.path.exists")
+    @patch("etzah.main.os.path.abspath")
+    @patch("etzah.main.os.path.dirname")
+    @patch("etzah.main.os.getcwd")
+    @patch("etzah.main.sys.argv", ["/usr/bin/python3"])
     def test_load_env_file_claude_launch_scenario(
         self, mock_getcwd, mock_dirname, mock_abspath, mock_exists, mock_load_dotenv
     ):
@@ -217,51 +217,51 @@ class TestCouncilMCPServer:
         # Mock Claude's typical launch scenario
         mock_abspath.side_effect = lambda x: {
             "/usr/bin/python3": "/usr/bin/python3",
-            __file__: "/home/user/.claude-mcp-servers/council/main.py",
+            __file__: "/home/user/.claude-mcp-servers/etzah/main.py",
         }.get(x, x)
         mock_dirname.side_effect = [
             "/usr/bin",
             "/usr",
-            "/home/user/.claude-mcp-servers/council",
+            "/home/user/.claude-mcp-servers/etzah",
         ]
-        mock_getcwd.return_value = "/home/user/.claude-mcp-servers/council"
+        mock_getcwd.return_value = "/home/user/.claude-mcp-servers/etzah"
 
         # .env exists only in cwd (the MCP installation directory)
         def exists_side_effect(path):
-            return path == "/home/user/.claude-mcp-servers/council/.env"
+            return path == "/home/user/.claude-mcp-servers/etzah/.env"
 
         mock_exists.side_effect = exists_side_effect
 
         # Create a minimal server and test _load_env_file directly
-        server = object.__new__(CouncilMCPServer)
+        server = object.__new__(EtzahMCPServer)
         server._load_env_file()
 
         # Verify .env was loaded from cwd (installation directory)
-        mock_load_dotenv.assert_called_with("/home/user/.claude-mcp-servers/council/.env")
+        mock_load_dotenv.assert_called_with("/home/user/.claude-mcp-servers/etzah/.env")
 
-    @patch("council.main.HAS_DOTENV", False)
-    @patch("council.main.os.path.exists")
-    @patch("council.main.os.path.abspath")
-    @patch("council.main.os.path.dirname")
-    @patch("council.main.sys.argv", ["launcher.py"])
+    @patch("etzah.main.HAS_DOTENV", False)
+    @patch("etzah.main.os.path.exists")
+    @patch("etzah.main.os.path.abspath")
+    @patch("etzah.main.os.path.dirname")
+    @patch("etzah.main.sys.argv", ["launcher.py"])
     @patch.dict(os.environ, {}, clear=True)
     def test_load_env_file_manual_mode(self, mock_dirname, mock_abspath, mock_exists):
         """Test manual .env loading when python-dotenv is not available."""
         # Mock path resolution
         mock_abspath.side_effect = lambda x: {
-            "launcher.py": "/home/user/.claude-mcp-servers/council/launcher.py",
-            __file__: "/home/user/.claude-mcp-servers/council/server.py",
+            "launcher.py": "/home/user/.claude-mcp-servers/etzah/launcher.py",
+            __file__: "/home/user/.claude-mcp-servers/etzah/server.py",
         }.get(x, x)
 
         mock_dirname.side_effect = [
-            "/home/user/.claude-mcp-servers/council",  # main_dir
+            "/home/user/.claude-mcp-servers/etzah",  # main_dir
             "/home/user/.claude-mcp-servers",  # parent_dir
-            "/home/user/.claude-mcp-servers/council",  # script_dir
+            "/home/user/.claude-mcp-servers/etzah",  # script_dir
         ]
 
         # Mock that .env exists in the launcher directory
         def exists_side_effect(path):
-            return path == "/home/user/.claude-mcp-servers/council/.env"
+            return path == "/home/user/.claude-mcp-servers/etzah/.env"
 
         mock_exists.side_effect = exists_side_effect
 
@@ -269,7 +269,7 @@ class TestCouncilMCPServer:
         env_content = "GEMINI_API_KEY=test-api-key-12345\nGEMINI_MODEL_PRIMARY=model1\n# Comment line\nGEMINI_DEBUG=true"
 
         # Create a minimal server and test _load_env_file directly
-        server = object.__new__(CouncilMCPServer)
+        server = object.__new__(EtzahMCPServer)
 
         with patch("builtins.open", create=True) as mock_open:
             mock_open.return_value.__enter__.return_value = env_content.splitlines()
@@ -280,8 +280,8 @@ class TestCouncilMCPServer:
         assert os.environ.get("GEMINI_MODEL_PRIMARY") == "model1"
         assert os.environ.get("GEMINI_DEBUG") == "true"
 
-    @patch("council.main.HAS_DOTENV", False)
-    @patch("council.main.os.path.exists")
+    @patch("etzah.main.HAS_DOTENV", False)
+    @patch("etzah.main.os.path.exists")
     @patch.dict(os.environ, {}, clear=True)
     def test_load_env_file_manual_mode_with_quotes(self, mock_exists):
         """Test manual .env loading handles quoted values correctly."""
@@ -297,7 +297,7 @@ EMPTY_VALUE=
 SPACES_VALUE = value with spaces"""
 
         # Create a minimal server and test _load_env_file directly
-        server = object.__new__(CouncilMCPServer)
+        server = object.__new__(EtzahMCPServer)
 
         with patch("builtins.open", create=True) as mock_open:
             mock_open.return_value.__enter__.return_value = env_content.splitlines()
@@ -311,8 +311,8 @@ SPACES_VALUE = value with spaces"""
         assert os.environ.get("COMMENTED_OUT") is None
         assert os.environ.get("SPACES_VALUE") == "value with spaces"
 
-    @patch("council.main.HAS_DOTENV", False)
-    @patch("council.main.os.path.exists")
+    @patch("etzah.main.HAS_DOTENV", False)
+    @patch("etzah.main.os.path.exists")
     @patch.dict(os.environ, {}, clear=True)
     def test_load_env_file_manual_mode_file_error(self, mock_exists, caplog):
         """Test manual .env loading handles file errors gracefully."""
@@ -320,7 +320,7 @@ SPACES_VALUE = value with spaces"""
         mock_exists.return_value = True
 
         # Create a minimal server and test _load_env_file directly
-        server = object.__new__(CouncilMCPServer)
+        server = object.__new__(EtzahMCPServer)
 
         with patch("builtins.open", side_effect=OSError("Permission denied")):
             server._load_env_file()
@@ -334,7 +334,7 @@ SPACES_VALUE = value with spaces"""
 
     def test_handle_initialize(self):
         """Test initialize handler."""
-        server = CouncilMCPServer()
+        server = EtzahMCPServer()
 
         # Mock the model manager initialization
         with patch.object(server, "_initialize_model_manager", return_value=True):
@@ -349,12 +349,12 @@ SPACES_VALUE = value with spaces"""
         assert response["id"] == 1
         assert "result" in response
         assert response["result"]["protocolVersion"] == "2024-11-05"
-        assert response["result"]["serverInfo"]["name"] == "council-mcp-server"
+        assert response["result"]["serverInfo"]["name"] == "etzah-mcp-server"
         assert response["result"]["serverInfo"]["version"] == "4.0.0"
 
     def test_handle_initialize_without_api_key(self):
         """Initialize must still succeed without an API key; tool calls fail later."""
-        server = CouncilMCPServer()
+        server = EtzahMCPServer()
 
         with patch.object(server, "_initialize_model_manager", return_value=False):
             with patch.object(server.tool_registry, "discover_tools"):
@@ -371,7 +371,7 @@ SPACES_VALUE = value with spaces"""
     def test_handle_initialize_deferred_key_is_info_not_error(self, monkeypatch, caplog):
         """A keyless initialize logs one INFO line about the first tool call; no warning."""
         monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
-        server = CouncilMCPServer()
+        server = EtzahMCPServer()
 
         with (
             patch.object(server, "_initialize_model_manager") as mock_init,
@@ -395,12 +395,12 @@ SPACES_VALUE = value with spaces"""
     def test_handle_initialize_with_key_initializes_manager(self):
         """With a pre-startup key, initialize decrypts credentials first, then builds."""
         calls = MagicMock()
-        server = CouncilMCPServer()
+        server = EtzahMCPServer()
 
         with (
-            patch.object(CouncilMCPServer, "_load_credentials", calls.credentials),
-            patch("council.main.ModelManager", calls.model_manager),
-            patch("council.main.ConversationOrchestrator"),
+            patch.object(EtzahMCPServer, "_load_credentials", calls.credentials),
+            patch("etzah.main.ModelManager", calls.model_manager),
+            patch("etzah.main.ConversationOrchestrator"),
             patch.object(server.tool_registry, "discover_tools"),
             patch.object(server.tool_registry, "list_tools", return_value=[]),
         ):
@@ -412,7 +412,7 @@ SPACES_VALUE = value with spaces"""
     def test_handle_initialize_dotenv_key_defers_to_first_call(self, monkeypatch, caplog):
         """A .env-introduced key still defers: the credential must beat it on the first call."""
         monkeypatch.setenv("OPENROUTER_API_KEY", "test-key-123")
-        server = CouncilMCPServer()
+        server = EtzahMCPServer()
         server._env_file_vars = {"OPENROUTER_API_KEY"}
 
         with (
@@ -436,7 +436,7 @@ SPACES_VALUE = value with spaces"""
     def test_credentials_beat_dotenv_key_on_first_tool_call(self, monkeypatch):
         """End to end: initialize defers, the first tool call decrypts, credential wins."""
         monkeypatch.setenv("OPENROUTER_API_KEY", "test-key-123")
-        server = CouncilMCPServer()
+        server = EtzahMCPServer()
         server._env_file_vars = {"OPENROUTER_API_KEY"}
 
         def _decrypt_now():
@@ -450,9 +450,9 @@ SPACES_VALUE = value with spaces"""
             return mock_output
 
         with (
-            patch.object(CouncilMCPServer, "_load_credentials", side_effect=_decrypt_now),
-            patch("council.main.ModelManager") as mock_manager_cls,
-            patch("council.main.ConversationOrchestrator") as mock_orch_cls,
+            patch.object(EtzahMCPServer, "_load_credentials", side_effect=_decrypt_now),
+            patch("etzah.main.ModelManager") as mock_manager_cls,
+            patch("etzah.main.ConversationOrchestrator") as mock_orch_cls,
             patch.object(server.tool_registry, "discover_tools"),
             patch.object(server.tool_registry, "list_tools", return_value=[]),
         ):
@@ -465,7 +465,7 @@ SPACES_VALUE = value with spaces"""
 
     def test_handle_initialize_echoes_supported_protocol_version(self):
         """Server must echo the client's protocolVersion when it supports it."""
-        server = CouncilMCPServer()
+        server = EtzahMCPServer()
         with patch.object(server, "_initialize_model_manager", return_value=True):
             with patch.object(server.tool_registry, "discover_tools"):
                 with patch.object(server.tool_registry, "list_tools", return_value=[]):
@@ -474,7 +474,7 @@ SPACES_VALUE = value with spaces"""
 
     def test_handle_initialize_falls_back_for_unknown_protocol_version(self):
         """Unknown versions must be downgraded to a supported one."""
-        server = CouncilMCPServer()
+        server = EtzahMCPServer()
         with patch.object(server, "_initialize_model_manager", return_value=True):
             with patch.object(server.tool_registry, "discover_tools"):
                 with patch.object(server.tool_registry, "list_tools", return_value=[]):
@@ -483,13 +483,13 @@ SPACES_VALUE = value with spaces"""
 
     def test_handle_ping_returns_empty_result(self):
         """Ping must return an empty-object result per MCP spec."""
-        server = CouncilMCPServer()
+        server = EtzahMCPServer()
         response = server.handle_ping(42, {})
         assert response == {"jsonrpc": "2.0", "id": 42, "result": {}}
 
     def test_handle_tools_list(self):
         """Test tools/list handler."""
-        server = CouncilMCPServer()
+        server = EtzahMCPServer()
 
         # Mock tool definitions
         mock_tools = [
@@ -508,21 +508,21 @@ SPACES_VALUE = value with spaces"""
     def test_handle_tools_call_without_orchestrator(self, monkeypatch):
         """Tool calls before orchestrator is ready must return isError: true."""
         monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
-        server = CouncilMCPServer()
+        server = EtzahMCPServer()
         server.orchestrator = None
 
-        with patch.object(CouncilMCPServer, "_load_credentials"):
+        with patch.object(EtzahMCPServer, "_load_credentials"):
             response = server.handle_tool_call(3, {"name": "test_tool"})
 
         assert response["jsonrpc"] == "2.0"
         assert response["id"] == 3
         assert response["result"]["isError"] is True
-        assert "Reconnect council" in response["result"]["content"][0]["text"]
+        assert "Reconnect etzah" in response["result"]["content"][0]["text"]
 
     def test_keyless_tool_call_recovers_when_decrypt_succeeds(self, monkeypatch):
         """A keyless server retries the decrypt on a tool call and then runs the tool."""
         monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
-        server = CouncilMCPServer()
+        server = EtzahMCPServer()
         server.orchestrator = None
 
         def _decrypt_now_works():
@@ -536,9 +536,9 @@ SPACES_VALUE = value with spaces"""
             return mock_output
 
         with (
-            patch.object(CouncilMCPServer, "_load_credentials", side_effect=_decrypt_now_works),
-            patch("council.main.ModelManager"),
-            patch("council.main.ConversationOrchestrator") as mock_orch_cls,
+            patch.object(EtzahMCPServer, "_load_credentials", side_effect=_decrypt_now_works),
+            patch("etzah.main.ModelManager"),
+            patch("etzah.main.ConversationOrchestrator") as mock_orch_cls,
         ):
             mock_orch_cls.return_value.execute_tool = _fake_exec
             response = server.handle_tool_call(11, {"name": "test_tool"})
@@ -550,12 +550,12 @@ SPACES_VALUE = value with spaces"""
     def test_keyless_retry_respects_cooldown(self, monkeypatch):
         """Retries are spaced by the cooldown, and resume once it has passed."""
         monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
-        server = CouncilMCPServer()
+        server = EtzahMCPServer()
         server.orchestrator = None
 
         with (
-            patch.object(CouncilMCPServer, "_load_credentials") as mock_load,
-            patch("council.main.time") as mock_time,
+            patch.object(EtzahMCPServer, "_load_credentials") as mock_load,
+            patch("etzah.main.time") as mock_time,
         ):
             mock_time.monotonic.return_value = 1000.0
             first = server.handle_tool_call(12, {"name": "test_tool"})
@@ -572,36 +572,36 @@ SPACES_VALUE = value with spaces"""
     def test_keyless_error_when_key_present_but_init_failed(self, monkeypatch):
         """A key that exists but whose ModelManager fails must not blame a missing key."""
         monkeypatch.setenv("OPENROUTER_API_KEY", "sk-test")
-        server = CouncilMCPServer()
+        server = EtzahMCPServer()
         server.orchestrator = None
 
         with (
-            patch.object(CouncilMCPServer, "_load_credentials"),
-            patch("council.main.ModelManager", side_effect=ValueError("bad timeout")),
+            patch.object(EtzahMCPServer, "_load_credentials"),
+            patch("etzah.main.ModelManager", side_effect=ValueError("bad timeout")),
         ):
             response = server.handle_tool_call(16, {"name": "test_tool"})
 
         text = response["result"]["content"][0]["text"]
         assert response["result"]["isError"] is True
-        assert "council log has the error" in text
+        assert "etzah log has the error" in text
         assert "set-secret.sh" not in text
 
     def test_keyless_tool_call_error_names_the_fix(self, monkeypatch):
         """The still-keyless error says how to recover instead of blaming the env var."""
         monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
-        server = CouncilMCPServer()
+        server = EtzahMCPServer()
         server.orchestrator = None
 
-        with patch.object(CouncilMCPServer, "_load_credentials"):
+        with patch.object(EtzahMCPServer, "_load_credentials"):
             response = server.handle_tool_call(14, {"name": "test_tool"})
 
         text = response["result"]["content"][0]["text"]
-        assert "Reconnect council" in text
+        assert "Reconnect etzah" in text
         assert "set-secret.sh" in text
 
     def test_handle_tools_call_with_orchestrator(self):
         """Successful tool calls must set isError: false."""
-        server = CouncilMCPServer()
+        server = EtzahMCPServer()
 
         server.orchestrator = MagicMock()
         mock_output = MagicMock()
@@ -624,7 +624,7 @@ SPACES_VALUE = value with spaces"""
 
     def test_handle_tools_call_missing_name(self):
         """Missing tool name must return isError: true without touching orchestrator."""
-        server = CouncilMCPServer()
+        server = EtzahMCPServer()
         server.orchestrator = MagicMock()
 
         response = server.handle_tool_call(5, {})
@@ -636,7 +636,7 @@ SPACES_VALUE = value with spaces"""
 
     def test_handle_tools_call_orchestrator_returns_failure(self):
         """Orchestrator-reported failures must set isError: true."""
-        server = CouncilMCPServer()
+        server = EtzahMCPServer()
         server.orchestrator = MagicMock()
         mock_output = MagicMock()
         mock_output.success = False
@@ -653,7 +653,7 @@ SPACES_VALUE = value with spaces"""
 
     def test_handle_tools_call_exception(self):
         """Unexpected exceptions must set isError: true, not crash the server."""
-        server = CouncilMCPServer()
+        server = EtzahMCPServer()
         server.orchestrator = MagicMock()
 
         async def _raising(**_kw):
@@ -675,9 +675,9 @@ class TestToolCallProgress:
     @staticmethod
     def _server_with_reporting_tool(total=None, message=None):
         """A server whose tool reports progress twice, then succeeds."""
-        from council.tools.base import report_progress
+        from etzah.tools.base import report_progress
 
-        server = CouncilMCPServer()
+        server = EtzahMCPServer()
         server.orchestrator = MagicMock()
         server.server.send_notification = MagicMock()
         output = MagicMock(success=True, result="done")
@@ -733,11 +733,11 @@ class TestToolCallProgress:
 class TestMainFunction:
     """Test the main function."""
 
-    @patch("council.main.sys.exit")
-    @patch("council.main.os.makedirs")
-    @patch("council.main.RotatingFileHandler")
-    @patch("council.main.logging.basicConfig")
-    @patch("council.main.CouncilMCPServer")
+    @patch("etzah.main.sys.exit")
+    @patch("etzah.main.os.makedirs")
+    @patch("etzah.main.RotatingFileHandler")
+    @patch("etzah.main.logging.basicConfig")
+    @patch("etzah.main.EtzahMCPServer")
     def test_main_success(
         self, mock_server_class, mock_logging, mock_file_handler, mock_makedirs, mock_exit
     ):
@@ -765,11 +765,11 @@ class TestMainFunction:
         # Should not exit with error
         mock_exit.assert_not_called()
 
-    @patch("council.main.sys.exit")
-    @patch("council.main.os.makedirs")
-    @patch("council.main.RotatingFileHandler")
-    @patch("council.main.logging.basicConfig")
-    @patch("council.main.CouncilMCPServer")
+    @patch("etzah.main.sys.exit")
+    @patch("etzah.main.os.makedirs")
+    @patch("etzah.main.RotatingFileHandler")
+    @patch("etzah.main.logging.basicConfig")
+    @patch("etzah.main.EtzahMCPServer")
     def test_main_with_exception(
         self, mock_server_class, mock_logging, mock_file_handler, mock_makedirs, mock_exit
     ):
@@ -784,11 +784,11 @@ class TestMainFunction:
         # Should exit with error code 1
         mock_exit.assert_called_once_with(1)
 
-    @patch("council.main.sys.exit")
-    @patch("council.main.os.makedirs")
-    @patch("council.main.RotatingFileHandler")
-    @patch("council.main.logging.basicConfig")
-    @patch("council.main.CouncilMCPServer")
+    @patch("etzah.main.sys.exit")
+    @patch("etzah.main.os.makedirs")
+    @patch("etzah.main.RotatingFileHandler")
+    @patch("etzah.main.logging.basicConfig")
+    @patch("etzah.main.EtzahMCPServer")
     def test_main_with_keyboard_interrupt(
         self, mock_server_class, mock_logging, mock_file_handler, mock_makedirs, mock_exit
     ):
@@ -805,14 +805,14 @@ class TestMainFunction:
         mock_exit.assert_not_called()
 
     def test_run_method(self):
-        """Test the run method of CouncilMCPServer."""
-        server = CouncilMCPServer()
+        """Test the run method of EtzahMCPServer."""
+        server = EtzahMCPServer()
 
         # Mock the JSON-RPC server run method
         with patch.object(server.server, "run") as mock_run:
-            with patch("council.main.sys.stdout"):
-                with patch("council.main.sys.stderr"):
-                    with patch("council.main.os.fdopen") as mock_fdopen:
+            with patch("etzah.main.sys.stdout"):
+                with patch("etzah.main.sys.stderr"):
+                    with patch("etzah.main.os.fdopen") as mock_fdopen:
                         # Mock fdopen to return mock file objects
                         mock_fdopen.return_value = MagicMock()
 
@@ -821,13 +821,13 @@ class TestMainFunction:
         # Verify JSON-RPC server was run
         mock_run.assert_called_once()
 
-    @patch("council.main.sys.exit")
-    @patch("council.main.os.path.expanduser")
-    @patch("council.main.os.makedirs")
-    @patch("council.main.RotatingFileHandler")
-    @patch("council.main.logging.StreamHandler")
-    @patch("council.main.logging.basicConfig")
-    @patch("council.main.CouncilMCPServer")
+    @patch("etzah.main.sys.exit")
+    @patch("etzah.main.os.path.expanduser")
+    @patch("etzah.main.os.makedirs")
+    @patch("etzah.main.RotatingFileHandler")
+    @patch("etzah.main.logging.StreamHandler")
+    @patch("etzah.main.logging.basicConfig")
+    @patch("etzah.main.EtzahMCPServer")
     def test_main_file_logging_configuration(
         self,
         mock_server_class,
@@ -843,7 +843,7 @@ class TestMainFunction:
         mock_server_class.return_value = mock_server_instance
 
         # Mock expanduser to return a test path
-        mock_expanduser.return_value = "/test/home/.claude-mcp-servers/council/logs"
+        mock_expanduser.return_value = "/test/home/.claude-mcp-servers/etzah/logs"
 
         # Mock file handler instance
         mock_file_handler_instance = MagicMock()
@@ -857,15 +857,13 @@ class TestMainFunction:
 
         # Verify log directory was created
         mock_makedirs.assert_called_once_with(
-            "/test/home/.claude-mcp-servers/council/logs", exist_ok=True
+            "/test/home/.claude-mcp-servers/etzah/logs", exist_ok=True
         )
 
         # Verify RotatingFileHandler was created with correct parameters
         mock_file_handler.assert_called_once()
         call_args = mock_file_handler.call_args
-        assert (
-            call_args[0][0] == "/test/home/.claude-mcp-servers/council/logs/council-mcp-server.log"
-        )
+        assert call_args[0][0] == "/test/home/.claude-mcp-servers/etzah/logs/etzah-mcp-server.log"
         assert call_args[1]["mode"] == "a"
         assert call_args[1]["encoding"] == "utf-8"
         assert call_args[1]["maxBytes"] == 10 * 1024 * 1024  # 10MB
@@ -882,6 +880,6 @@ class TestMainFunction:
 
     def test_log_format_carries_the_process_id(self):
         """Interleaved server starts must be distinguishable in the log."""
-        from council.main import LOG_FORMAT
+        from etzah.main import LOG_FORMAT
 
         assert "%(process)d" in LOG_FORMAT

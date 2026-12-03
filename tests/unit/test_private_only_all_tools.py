@@ -1,14 +1,14 @@
-"""End-to-end unit tests for private_only across all Council MCP tools and sessions."""
+"""End-to-end unit tests for private_only across all Etzah MCP tools and sessions."""
 
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
 import pytest
 
-from council.core.orchestrator import ConversationOrchestrator
-from council.core.registry import ToolRegistry
-from council.services.cache import ResponseCache
-from council.services.session_manager import SessionManager
+from etzah.core.orchestrator import ConversationOrchestrator
+from etzah.core.registry import ToolRegistry
+from etzah.services.cache import ResponseCache
+from etzah.services.session_manager import SessionManager
 
 
 def _make_orchestrator(
@@ -48,7 +48,7 @@ class TestPrivateOnlyAcrossAllTools:
     async def test_answer_tools_forward_private_only_and_validate_bool(self, tool_name, params):
         orchestrator, mgr = _make_orchestrator()
 
-        with patch("council._server_instance", SimpleNamespace(model_manager=mgr)):
+        with patch("etzah._server_instance", SimpleNamespace(model_manager=mgr)):
             bad = await orchestrator.execute_tool(tool_name, {**params, "private_only": "yes"})
             assert bad.success is False
             assert "boolean" in (bad.error or "")
@@ -81,7 +81,7 @@ class TestPrivateOnlyAcrossAllTools:
     async def test_cache_keys_isolate_private_only_from_non_private(self):
         orchestrator, mgr = _make_orchestrator()
 
-        with patch("council._server_instance", SimpleNamespace(model_manager=mgr)):
+        with patch("etzah._server_instance", SimpleNamespace(model_manager=mgr)):
             await orchestrator.execute_tool("ask", {"question": "Same question"})
             await orchestrator.execute_tool(
                 "ask", {"question": "Same question", "private_only": True}
@@ -113,8 +113,8 @@ class TestPrivateOnlyAcrossAllTools:
         fresh_sm = SessionManager()
 
         with (
-            patch("council._server_instance", SimpleNamespace(model_manager=mgr)),
-            patch("council.tools.conversation._session_manager", fresh_sm),
+            patch("etzah._server_instance", SimpleNamespace(model_manager=mgr)),
+            patch("etzah.tools.conversation._session_manager", fresh_sm),
         ):
             # Disallowed model rejected at start_conversation when private_only=True
             denied = await orchestrator.execute_tool(
@@ -163,8 +163,8 @@ class TestPrivateOnlyAcrossAllTools:
         mgr.generate_content.side_effect = RuntimeError("provider unavailable")
 
         with (
-            patch("council._server_instance", SimpleNamespace(model_manager=mgr)),
-            patch("council.tools.conversation._session_manager", fresh_sm),
+            patch("etzah._server_instance", SimpleNamespace(model_manager=mgr)),
+            patch("etzah.tools.conversation._session_manager", fresh_sm),
         ):
             failed = await orchestrator.execute_tool(
                 "start_conversation",
@@ -179,8 +179,8 @@ class TestPrivateOnlyAcrossAllTools:
 
         # Also fails closed if model_manager is None when initial_message is supplied
         with (
-            patch("council._server_instance", SimpleNamespace(model_manager=None)),
-            patch("council.tools.conversation._session_manager", fresh_sm),
+            patch("etzah._server_instance", SimpleNamespace(model_manager=None)),
+            patch("etzah.tools.conversation._session_manager", fresh_sm),
         ):
             no_mgr = await orchestrator.execute_tool(
                 "start_conversation",
@@ -201,8 +201,8 @@ class TestPrivateOnlyAcrossAllTools:
         fresh_sm = SessionManager()
 
         with (
-            patch("council._server_instance", SimpleNamespace(model_manager=mgr)),
-            patch("council.tools.conversation._session_manager", fresh_sm),
+            patch("etzah._server_instance", SimpleNamespace(model_manager=mgr)),
+            patch("etzah.tools.conversation._session_manager", fresh_sm),
         ):
             # Missing / evicted session_id fails closed
             missing = await orchestrator.execute_tool(
@@ -254,8 +254,8 @@ class TestPrivateOnlyAcrossAllTools:
         fresh_sm = SessionManager()
 
         with (
-            patch("council._server_instance", SimpleNamespace(model_manager=mgr)),
-            patch("council.tools.conversation._session_manager", fresh_sm),
+            patch("etzah._server_instance", SimpleNamespace(model_manager=mgr)),
+            patch("etzah.tools.conversation._session_manager", fresh_sm),
         ):
             started = await orchestrator.execute_tool(
                 "start_conversation",

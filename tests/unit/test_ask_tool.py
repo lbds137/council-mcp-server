@@ -5,7 +5,7 @@ from unittest.mock import Mock, patch
 
 import pytest
 
-from council.tools.ask import AskTool
+from etzah.tools.ask import AskTool
 
 
 class TestAskTool:
@@ -43,13 +43,13 @@ class TestAskTool:
     async def test_execute_with_question_only(self, tool, mock_model_manager, monkeypatch):
         """Test execution with just a question."""
         # Create a mock module with _server_instance instead of model_manager
-        mock_council = Mock()
+        mock_etzah = Mock()
         mock_server_instance = Mock()
         mock_server_instance.model_manager = mock_model_manager
-        mock_council._server_instance = mock_server_instance
+        mock_etzah._server_instance = mock_server_instance
 
         # Patch sys.modules to make the import work
-        with patch.dict(sys.modules, {"council": mock_council}):
+        with patch.dict(sys.modules, {"etzah": mock_etzah}):
             parameters = {"question": "What is AI?"}
             result = await tool.execute(parameters)
 
@@ -66,12 +66,12 @@ class TestAskTool:
     @pytest.mark.asyncio
     async def test_execute_with_context(self, tool, mock_model_manager):
         """Test execution with question and context."""
-        mock_council = Mock()
+        mock_etzah = Mock()
         mock_server_instance = Mock()
         mock_server_instance.model_manager = mock_model_manager
-        mock_council._server_instance = mock_server_instance
+        mock_etzah._server_instance = mock_server_instance
 
-        with patch.dict(sys.modules, {"council": mock_council}):
+        with patch.dict(sys.modules, {"etzah": mock_etzah}):
             parameters = {"question": "What is AI?", "context": "We're discussing machine learning"}
             result = await tool.execute(parameters)
 
@@ -86,12 +86,12 @@ class TestAskTool:
     @pytest.mark.asyncio
     async def test_execute_without_question(self, tool, mock_model_manager):
         """Test that execution fails without a question."""
-        mock_council = Mock()
+        mock_etzah = Mock()
         mock_server_instance = Mock()
         mock_server_instance.model_manager = mock_model_manager
-        mock_council._server_instance = mock_server_instance
+        mock_etzah._server_instance = mock_server_instance
 
-        with patch.dict(sys.modules, {"council": mock_council}):
+        with patch.dict(sys.modules, {"etzah": mock_etzah}):
             parameters = {}  # No question
             result = await tool.execute(parameters)
 
@@ -102,10 +102,10 @@ class TestAskTool:
     async def test_execute_without_model_manager(self, tool):
         """Test that execution fails without model manager."""
         # Create mock module without _server_instance
-        mock_council = Mock()
-        mock_council._server_instance = None  # No server instance
+        mock_etzah = Mock()
+        mock_etzah._server_instance = None  # No server instance
 
-        with patch.dict(sys.modules, {"council": mock_council}):
+        with patch.dict(sys.modules, {"etzah": mock_etzah}):
             parameters = {"question": "Test question"}
             result = await tool.execute(parameters)
 
@@ -117,29 +117,29 @@ class TestAskTool:
         """Test response formatting includes model name."""
         mock_model_manager.generate_content.return_value = ("Response text", "test-model")
 
-        mock_council = Mock()
+        mock_etzah = Mock()
         mock_server_instance = Mock()
         mock_server_instance.model_manager = mock_model_manager
-        mock_council._server_instance = mock_server_instance
+        mock_etzah._server_instance = mock_server_instance
 
-        with patch.dict(sys.modules, {"council": mock_council}):
+        with patch.dict(sys.modules, {"etzah": mock_etzah}):
             parameters = {"question": "Test"}
             result = await tool.execute(parameters)
 
             assert result.success is True
-            # Council tools always show the model used
+            # Etzah tools always show the model used
             assert "[Model: test-model]" in result.result
             assert "Response text" in result.result
 
     @pytest.mark.asyncio
     async def test_empty_context_parameter(self, tool, mock_model_manager):
         """Test that empty context parameter is handled correctly."""
-        mock_council = Mock()
+        mock_etzah = Mock()
         mock_server_instance = Mock()
         mock_server_instance.model_manager = mock_model_manager
-        mock_council._server_instance = mock_server_instance
+        mock_etzah._server_instance = mock_server_instance
 
-        with patch.dict(sys.modules, {"council": mock_council}):
+        with patch.dict(sys.modules, {"etzah": mock_etzah}):
             parameters = {"question": "Test", "context": ""}  # Empty context
             result = await tool.execute(parameters)
 
@@ -152,12 +152,12 @@ class TestAskTool:
     @pytest.mark.asyncio
     async def test_private_only_forwarded_and_validated(self, tool, mock_model_manager):
         """Test private_only forwards to generate_content and rejects non-booleans."""
-        mock_council = Mock()
+        mock_etzah = Mock()
         mock_server_instance = Mock()
         mock_server_instance.model_manager = mock_model_manager
-        mock_council._server_instance = mock_server_instance
+        mock_etzah._server_instance = mock_server_instance
 
-        with patch.dict(sys.modules, {"council": mock_council}):
+        with patch.dict(sys.modules, {"etzah": mock_etzah}):
             bad = await tool.execute({"question": "Test", "private_only": "true"})
             assert bad.success is False
             assert "private_only must be a boolean" in bad.error

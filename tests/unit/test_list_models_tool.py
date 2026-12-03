@@ -6,8 +6,8 @@ from unittest.mock import Mock, patch
 
 import pytest
 
-from council.providers.base import LLMProviderError, ModelInfo
-from council.tools.list_models import ListModelsTool
+from etzah.providers.base import LLMProviderError, ModelInfo
+from etzah.tools.list_models import ListModelsTool
 
 MODELS = [
     ModelInfo(
@@ -53,7 +53,7 @@ def manager():
 def server(manager):
     """Install a fake server instance exposing model_manager (as main.py does)."""
     instance = SimpleNamespace(model_manager=manager)
-    with patch("council._server_instance", instance):
+    with patch("etzah._server_instance", instance):
         yield instance
 
 
@@ -180,7 +180,7 @@ class TestListModelsToolExecute:
     @pytest.mark.asyncio
     async def test_manager_without_list_models(self):
         """A manager that cannot list models is reported as unsupported."""
-        with patch("council._server_instance", SimpleNamespace(model_manager=object())):
+        with patch("etzah._server_instance", SimpleNamespace(model_manager=object())):
             result = await ListModelsTool().execute({})
         assert result.success is False
         assert result.error == "Manager does not support listing models"
@@ -188,7 +188,7 @@ class TestListModelsToolExecute:
     @pytest.mark.asyncio
     async def test_manager_unavailable(self):
         """With no server instance, the tool reports it."""
-        with patch("council._server_instance", None):
+        with patch("etzah._server_instance", None):
             result = await ListModelsTool().execute({})
         assert result.success is False
         assert result.error == "Model manager not available"
@@ -196,7 +196,7 @@ class TestListModelsToolExecute:
     @pytest.mark.asyncio
     async def test_works_without_registry(self, server, manager):
         """If the model registry cannot be imported, lines omit the class tag."""
-        with patch.dict("sys.modules", {"council.discovery.model_registry": None}):
+        with patch.dict("sys.modules", {"etzah.discovery.model_registry": None}):
             result = await ListModelsTool().execute({"provider": "openai"})
         assert result.success is True
         lines = _model_lines(result.result)

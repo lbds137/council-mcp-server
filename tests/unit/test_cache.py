@@ -2,7 +2,7 @@
 
 from unittest.mock import patch
 
-from council.services.cache import ResponseCache
+from etzah.services.cache import ResponseCache
 
 
 class TestResponseCache:

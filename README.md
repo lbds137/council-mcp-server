@@ -1,4 +1,4 @@
-# Council MCP Server
+# Etzah MCP Server
 
 A Model Context Protocol (MCP) server that enables Claude to collaborate with multiple AI models via OpenRouter. Access OpenAI, Google, DeepSeek, Moonshot (Kimi), Z.ai (GLM), Qwen, Mistral and many more.
 
@@ -22,8 +22,8 @@ A Model Context Protocol (MCP) server that enables Claude to collaborate with mu
 
 ```bash
 # Clone the repository
-git clone https://github.com/lbds137/council-mcp-server.git
-cd council-mcp-server
+git clone https://github.com/lbds137/etzah-mcp-server.git
+cd etzah-mcp-server
 
 # Create the dev venv and install dependencies
 python3 -m venv .venv
@@ -44,30 +44,30 @@ On a Linux machine with systemd 256 or newer, run:
 ```
 
 The keys live together in one encrypted file,
-`~/.claude-mcp-servers/council/credentials/keys.cred`, which only your user on
+`~/.claude-mcp-servers/etzah/credentials/keys.cred`, which only your user on
 that machine can decrypt. Running `set-secret.sh` again for a name replaces that
-key and keeps the others. Council decrypts the file on its first tool call (at
+key and keeps the others. Etzah decrypts the file on its first tool call (at
 initialize instead when a key is already set in the environment), so a session
 that never calls a tool never touches the TPM.
-A key set as an environment variable before council starts takes priority over
+A key set as an environment variable before etzah starts takes priority over
 a stored credential; a stored credential takes priority over a `.env` line, so
 a stale `.env` can't shadow a new key. To keep the credentials somewhere else,
-set `COUNCIL_CREDENTIALS_DIR` in the server's environment (for example in the
+set `ETZAH_CREDENTIALS_DIR` in the server's environment (for example in the
 MCP server entry of your Claude config). It is read before `.env` loads, so a
 `.env` line for it has no effect.
 
 **Other settings** go in `.env` (optional; defaults shown):
 
 ```bash
-COUNCIL_DEFAULT_MODEL=~openai/gpt-sol-latest
-COUNCIL_CACHE_TTL=3600
-COUNCIL_TIMEOUT=600000
+ETZAH_DEFAULT_MODEL=~openai/gpt-sol-latest
+ETZAH_CACHE_TTL=3600
+ETZAH_TIMEOUT=600000
 ```
 
 With a Z.ai key set, requests for GLM models the plan carries (`~z-ai/glm-latest`,
 `z-ai/glm-5.3`, or a bare `glm-5.3`) go to the plan. The output names the route,
 for example `[Model: z-ai/glm-5.3 · Z.ai plan]`. If the plan fails (quota, busy,
-outage), council retries once through OpenRouter and says so in the same place.
+outage), etzah retries once through OpenRouter and says so in the same place.
 
 ### 4. Register with Claude
 
@@ -76,7 +76,7 @@ outage), council retries once through OpenRouter and says so in the same place.
 ./scripts/install.sh
 
 # Or manually register (use the venv's python, not the system python3)
-claude mcp add council -s user -- ~/.claude-mcp-servers/council/.venv/bin/python ~/.claude-mcp-servers/council/launcher.py
+claude mcp add etzah -s user -- ~/.claude-mcp-servers/etzah/.venv/bin/python ~/.claude-mcp-servers/etzah/launcher.py
 ```
 
 ## Available Tools
@@ -131,47 +131,47 @@ mcp__council__brainstorm(topic="API design patterns", model="~z-ai/glm-latest")
 ## Popular Model Configurations
 
 IDs that start with `~` are OpenRouter aliases that always point at the newest
-model in a family, so they don't go stale. Council's recommendations leave out
+model in a family, so they don't go stale. Etzah's recommendations leave out
 Anthropic models on purpose: Claude Code can already run its own Claude agents,
-so council is for other model families.
+so etzah is for other model families.
 
 ### OpenAI GPT (Default)
 ```bash
-COUNCIL_DEFAULT_MODEL=~openai/gpt-sol-latest
+ETZAH_DEFAULT_MODEL=~openai/gpt-sol-latest
 ```
 
 ### Moonshot Kimi
 ```bash
-COUNCIL_DEFAULT_MODEL=~moonshotai/kimi-latest
+ETZAH_DEFAULT_MODEL=~moonshotai/kimi-latest
 ```
 
 ### Z.ai GLM
 ```bash
-COUNCIL_DEFAULT_MODEL=~z-ai/glm-latest
+ETZAH_DEFAULT_MODEL=~z-ai/glm-latest
 ```
 
 ### DeepSeek
 ```bash
-COUNCIL_DEFAULT_MODEL=~deepseek/deepseek-pro-latest
+ETZAH_DEFAULT_MODEL=~deepseek/deepseek-pro-latest
 ```
 
 ### Google Gemini
 ```bash
-COUNCIL_DEFAULT_MODEL=~google/gemini-pro-latest
+ETZAH_DEFAULT_MODEL=~google/gemini-pro-latest
 ```
 
 ### Qwen (Free)
 ```bash
-COUNCIL_DEFAULT_MODEL=qwen/qwen3.8-27b:free
+ETZAH_DEFAULT_MODEL=qwen/qwen3.8-27b:free
 ```
 
 ## Development
 
 ### Project Structure
 ```
-council-mcp-server/
-├── src/council/           # Main source code
-│   ├── main.py           # CouncilMCPServer entry point
+etzah-mcp-server/
+├── src/etzah/           # Main source code
+│   ├── main.py           # EtzahMCPServer entry point
 │   ├── manager.py        # ModelManager (routes to OpenRouter or the Z.ai plan)
 │   ├── credentials.py    # Decrypts stored API keys on first use
 │   ├── providers/        # OpenRouter and Z.ai coding-plan providers
@@ -201,15 +201,15 @@ To update your local MCP installation after making changes:
 ./scripts/install.sh
 ```
 
-The script installs the `council` package, as of the commit you have checked
-out, into the server's own venv (`~/.claude-mcp-servers/council/.venv`), next to
+The script installs the `etzah` package, as of the commit you have checked
+out, into the server's own venv (`~/.claude-mcp-servers/etzah/.venv`), next to
 `launcher.py`, and writes that commit to `INSTALLED` there. It installs from git,
 so uncommitted changes are left out (the script warns about them): commit first.
 The install is a snapshot: switching branches in the repo doesn't change the
 running server. To roll back,
 check out the earlier commit and run `./scripts/install.sh` again.
 
-Then reconnect the server in each open Claude Code session (`/mcp` → council →
+Then reconnect the server in each open Claude Code session (`/mcp` → etzah →
 Reconnect), or restart Claude Desktop.
 
 ## Troubleshooting
@@ -226,14 +226,14 @@ claude mcp list
 ### API Key Issues
 ```bash
 # Check the stored credentials exist (this never prints a key)
-ls ~/.claude-mcp-servers/council/credentials/
+ls ~/.claude-mcp-servers/etzah/credentials/
 
 # Store or replace a key
 ./scripts/set-secret.sh OPENROUTER_API_KEY
 ```
-Then reconnect council and run `mcp__council__server_info` or
+Then reconnect etzah and run `mcp__council__server_info` or
 `mcp__council__list_models(limit=5)`. The server log is
-`~/.claude-mcp-servers/council/logs/council-mcp-server.log`.
+`~/.claude-mcp-servers/etzah/logs/etzah-mcp-server.log`.
 
 ### Model Not Available
 Use `list_models` to find available models:
@@ -243,7 +243,7 @@ mcp__council__list_models(provider="moonshotai")
 
 ## Version History
 
-- **v4.0.0**: Council - Multi-model support via OpenRouter
+- **v4.0.0**: Etzah - Multi-model support via OpenRouter
 - **v3.0.0**: Modular architecture with bundler
 - **v2.0.0**: Dual-model support with fallback
 - **v1.0.0**: Initial Gemini integration

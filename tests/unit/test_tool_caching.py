@@ -2,7 +2,7 @@
 
 import pytest
 
-from council.core.registry import ToolRegistry
+from etzah.core.registry import ToolRegistry
 
 # Answers that depend only on the input and the model
 CACHEABLE = {
