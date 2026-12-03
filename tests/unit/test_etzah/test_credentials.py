@@ -225,38 +225,45 @@ class TestCombinedKeysFile:
         assert "--name=council-keys" in second[0][0]
 
     @patch("etzah.credentials.subprocess.run")
-    def test_lock_wait_expiry_on_the_new_name_retries_the_legacy_name(
+    def test_lock_wait_expiry_suppresses_the_legacy_fallback(
         self, mock_run, bundle_dir, monkeypatch
     ):
-        """Test a guard-skip on the first attempt still reaches the legacy-name decrypt."""
+        """Test a guard-skip is not a decrypt failure: the legacy name is not retried."""
         monkeypatch.setattr(credentials, "_state_dir", lambda: bundle_dir)
         monkeypatch.setattr(credentials, "_stalled_recently", lambda marker: False)
-        monkeypatch.setattr(credentials, "_acquire", Mock(side_effect=[False, True]))
-        mock_run.return_value = bundle(f"OPENROUTER_API_KEY={SECRET}\n")
+        monkeypatch.setattr(credentials, "_acquire", Mock(side_effect=[False]))
 
         loaded = load_credentials(str(bundle_dir))
 
-        assert loaded == ["OPENROUTER_API_KEY"]
-        assert mock_run.call_count == 1
-        assert "--name=council-keys" in mock_run.call_args[0][0]
-        assert str(bundle_dir / "keys.cred") in mock_run.call_args[0][0]
+        assert loaded == []
+        mock_run.assert_not_called()
 
     @patch("etzah.credentials.subprocess.run")
-    def test_a_stalled_tpm_skips_both_credential_names_without_decrypting(
+    def test_a_timeout_does_not_trigger_the_legacy_fallback(self, mock_run, bundle_dir):
+        """Test a timed-out decrypt backs off instead of retrying under the legacy name."""
+        mock_run.side_effect = subprocess.TimeoutExpired("systemd-creds", 20)
+
+        loaded = load_credentials(str(bundle_dir))
+
+        assert loaded == []
+        assert mock_run.call_count == 1
+
+    @patch("etzah.credentials.subprocess.run")
+    def test_a_stalled_tpm_skips_the_bundle_without_decrypting(
         self, mock_run, bundle_dir, monkeypatch, caplog
     ):
-        """Test both attempts back off on the stall marker, costing no decrypt."""
+        """Test a guard-skip costs no decrypt and no legacy retry."""
         monkeypatch.setattr(credentials, "_state_dir", lambda: bundle_dir)
         monkeypatch.setattr(credentials, "_stalled_recently", lambda marker: True)
 
-        with caplog.at_level(logging.INFO):
+        with caplog.at_level(logging.WARNING):
             loaded = load_credentials(str(bundle_dir))
 
         assert loaded == []
         assert "OPENROUTER_API_KEY" not in os.environ
         mock_run.assert_not_called()
-        assert "yielded no plaintext under etzah-keys" in caplog.text
-        assert "trying the legacy name council-keys" in caplog.text
+        assert "TPM is busy or stuck" in caplog.text
+        assert "trying the legacy name" not in caplog.text
 
     @patch("etzah.credentials.subprocess.run")
     def test_old_per_key_file_is_not_decrypted_when_the_bundle_has_it(self, mock_run, bundle_dir):

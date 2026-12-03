@@ -5,6 +5,8 @@ All notable changes to the Etzah MCP Server will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
 ## [5.0.0] - 2026-12-03
 
 ### Changed
@@ -102,6 +104,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Environment variable configuration
 - Comprehensive test suite
 
+[Unreleased]: https://github.com/lbds137/etzah-mcp-server/compare/v5.0.0...HEAD
 [5.0.0]: https://github.com/lbds137/etzah-mcp-server/compare/v4.0.0...v5.0.0
 [4.0.0]: https://github.com/lbds137/etzah-mcp-server/releases/tag/v4.0.0
 [2.0.0]: https://github.com/lbds137/etzah-mcp-server/compare/v1.0.0...v2.0.0

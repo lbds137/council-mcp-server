@@ -92,7 +92,7 @@ live sha and time.
 
 ### 4. Shipping Changes
 The owner doesn't read diffs; the pre-push hook and CI are the gates.
-- **Every change lands by PR**, never straight to `main`: branch → push → PR. Open it as the owner and not as a draft, because `automerge` only fires for those. The installed pre-push hook is push-gate — it checks the cloud-suite green stamp (the green-trees TSV) for the exact pushed tree; ruff, mypy and pytest run in the cloud suite (`.claude/cloud/step0.md` + `setup.sh` + `suite.md`) and in CI. The `claude-review` job reviews the PR, and `automerge` rebase-merges it once the review passes and `test (3.12)` and `test (3.13)` are green. Never merge by hand (`gh pr merge`): a hand merge skips the review gate. The one exception is a PR that changes `.github/workflows/claude-code-review.yml`. The action skips its own review there, so the owner reads it and merges it by hand. (Owner ruling 2026-10-27.)
+- **Every change lands by PR**, never straight to `main`: branch → push → PR. Open it as the owner and not as a draft, because `automerge` only fires for those. The installed pre-push hook is push-gate — it checks the cloud-suite green stamp (the green-trees TSV) for the exact pushed tree; ruff, mypy and pytest run in the cloud suite (`.claude/cloud/step0.md` + `setup.sh` + `suite.md`) and in CI. The checked-in `hooks/pre-push` (installed by `scripts/install-hooks.sh`) is the retired suite hook — superseded by the machine-installed push-gate hook; its retirement is TASK-9. The `claude-review` job reviews the PR, and `automerge` rebase-merges it once the review passes and `test (3.12)` and `test (3.13)` are green. Never merge by hand (`gh pr merge`): a hand merge skips the review gate. The one exception is a PR that changes `.github/workflows/claude-code-review.yml`. The action skips its own review there, so the owner reads it and merges it by hand. (Owner ruling 2026-10-27.)
 - The fleet's backlog-only direct commit (owner ruling 2026-11-19) needs a store lint to pass first. The pinned backlog.md 1.55.3 has none, so here backlog changes go by PR too.
 - The GitHub ruleset in `.github/rulesets/main.json` ("Protect main", updated 2026-11-20 to the repo standard) requires the PR and those checks, blocks force-pushes, deletion and merge commits, and has no bypass. Never rewrite `main`'s history.
 - Code changes over ~5 lines go through delegation (§ 5); docs and CLAUDE.md edits stay inline
@@ -250,8 +250,10 @@ Keys are stored as encrypted systemd user credentials, not in `.env`:
 `scripts/set-secret.sh NAME` adds or replaces NAME in `~/.claude-mcp-servers/etzah/credentials/keys.cred`
 (one credential holding every key as NAME=value lines; host key + TPM2, not bound to firmware
 state), and `src/etzah/credentials.py` decrypts it lazily — on the server's first tool call, or at initialize when a key is already set in the environment. One file means one TPM decrypt
-(about 3 s; the TPM serializes them, so separate files would cost 3 s each). Older per-key
-`NAME.cred` files still load for names keys.cred lacks, and cost nothing otherwise. An environment variable set before startup beats a credential; a credential
+(about 3 s; the TPM serializes them, so separate files would cost 3 s each). A machine
+still running a bundle encrypted under the old `council-keys` name pays two decrypts
+(about 6 s) until it re-encrypts with the new script. Older per-key
+`NAME.cred` files still load for names keys.cred lacks, and cost nothing otherwise. A keys.cred encrypted under the old credential name `council-keys` still loads via the fallback; re-run `scripts/set-secret.sh` per key to re-encrypt. An environment variable set before startup beats a credential; a credential
 beats a `.env` line.
 Never print a key. Pipe it straight into `set-secret.sh` instead.
 - `OPENROUTER_API_KEY` (required)
