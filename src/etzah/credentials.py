@@ -11,11 +11,6 @@ defers that to its first tool call, so an unused server never touches the TPM.
 Per-key `<directory>/NAME.cred` files (the earlier layout) still load, for any
 name keys.cred doesn't provide.
 
-A keys.cred encrypted under the legacy credential name `council-keys` still
-decrypts via a fallback after the new name fails; the fallback can go away
-once no machine runs a council-keys bundle (re-encrypt with the current
-scripts/set-secret.sh).
-
 Every etzah process on the machine shares the TPM, so decrypts take turns
 through a lock file, and a decrypt that times out leaves a marker that makes
 the next few minutes of loads skip the TPM instead of queueing behind it.
@@ -44,7 +39,6 @@ LOCK_WAIT_SECONDS = 15
 STALL_BACKOFF_SECONDS = 300
 BUNDLE_FILE = "keys.cred"
 BUNDLE_CREDENTIAL_NAME = "etzah-keys"
-LEGACY_BUNDLE_CREDENTIAL_NAME = "council-keys"
 
 
 def load_credentials(directory: str, overrides: AbstractSet[str] = frozenset()) -> list[str]:
@@ -70,16 +64,7 @@ def load_credentials(directory: str, overrides: AbstractSet[str] = frozenset()) 
     loaded: list[str] = []
     bundle = credential_dir / BUNDLE_FILE
     if bundle.is_file():
-        text, ran_and_failed = _decrypt(bundle, BUNDLE_CREDENTIAL_NAME)
-        if text is None and ran_and_failed:
-            # Any real decrypt failure triggers this retry, not only a name
-            # mismatch: matching systemd-creds' stderr for a name mismatch would
-            # be brittle across systemd versions. Bounded: one retry per load.
-            logger.info(
-                f"{BUNDLE_FILE} yielded no plaintext under {BUNDLE_CREDENTIAL_NAME}; "
-                f"trying the legacy name {LEGACY_BUNDLE_CREDENTIAL_NAME}"
-            )
-            text, _ = _decrypt(bundle, LEGACY_BUNDLE_CREDENTIAL_NAME)
+        text = _decrypt(bundle, BUNDLE_CREDENTIAL_NAME)
         if text is not None:
             for number, line in enumerate(text.splitlines(), 1):
                 if not line.strip():
@@ -102,7 +87,7 @@ def load_credentials(directory: str, overrides: AbstractSet[str] = frozenset()) 
             # Checked before decrypting, which is the slow part
             logger.info(f"{name} already set in the environment; skipping its credential")
             continue
-        decrypted, _ = _decrypt(path, name)
+        decrypted = _decrypt(path, name)
         if decrypted is not None:
             _set(name, decrypted.strip(), loaded, overrides)
 
@@ -128,13 +113,11 @@ def _state_dir() -> Path:
     return state
 
 
-def _decrypt(path: Path, credential_name: str) -> tuple[str | None, bool]:
+def _decrypt(path: Path, credential_name: str) -> str | None:
     """Decrypt one credential file, taking turns on the TPM with other etzah processes.
 
-    Returns (plaintext, ran_and_failed): ran_and_failed is true only when
-    systemd-creds itself ran and exited non-zero, so a guard skip or a timeout
-    is not a decrypt failure. The guard is best-effort: a file-system error in
-    it falls back to an unguarded decrypt, never to a server that can't start.
+    The guard is best-effort: a file-system error in it falls back to an
+    unguarded decrypt, never to a server that can't start.
     """
     try:
         state = _state_dir()
@@ -153,7 +136,7 @@ def _decrypt(path: Path, credential_name: str) -> tuple[str | None, bool]:
                 f"held it for {LOCK_WAIT_SECONDS} s). The next tool call retries the "
                 "decrypt; a reboot clears a stuck TPM."
             )
-            return None, False
+            return None
         return _run_decrypt(path, credential_name, stall_marker)
 
 
@@ -190,10 +173,8 @@ def _acquire(lock: IO[str]) -> bool:
             time.sleep(0.1)
 
 
-def _run_decrypt(
-    path: Path, credential_name: str, stall_marker: Path | None
-) -> tuple[str | None, bool]:
-    """Run systemd-creds once, or log why not and return (None, ran_and_failed)."""
+def _run_decrypt(path: Path, credential_name: str, stall_marker: Path | None) -> str | None:
+    """Run systemd-creds once, or log why not and return None."""
     try:
         # stdin is the MCP server's JSON-RPC channel: keep the child off it
         result = subprocess.run(
@@ -205,20 +186,20 @@ def _run_decrypt(
     except subprocess.TimeoutExpired as e:
         logger.warning(f"Could not run systemd-creds for {path.name}: {e}")
         _mark(stall_marker, stalled=True)
-        return None, False
+        return None
     except OSError as e:
         logger.warning(f"Could not run systemd-creds for {path.name}: {e}")
-        return None, False
+        return None
 
     _mark(stall_marker, stalled=False)
 
     if result.returncode != 0:
         error = result.stderr.decode(errors="replace").strip()
         logger.warning(f"Could not decrypt credential {path.name}: {error}")
-        return None, True
+        return None
 
     try:
-        return str(result.stdout.decode()), False
+        return str(result.stdout.decode())
     except UnicodeDecodeError:
         logger.warning(f"Credential {path.name} is not valid UTF-8; skipping it")
-        return None, False
+        return None
