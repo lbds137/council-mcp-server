@@ -1,6 +1,6 @@
 """Tests for scripts/set-secret.sh, via a shimmed systemd-creds on PATH.
 
-The shim lets a test bind the existing keys.cred to either credential name and
+The shim lets a test bind the existing keys.cred to a credential name and
 observe which names the script decrypts with and which name it encrypts under.
 No real TPM, key or systemd-creds is involved: every value here is a fixture
 value.
@@ -43,6 +43,7 @@ if [ "$MODE" = "decrypt" ]; then
         cat "$SHIM_DIR/bind-content"
         exit 0
     fi
+    echo "systemd-creds: name mismatch" >&2
     exit 1
 fi
 if [ "$MODE" = "encrypt" ]; then
@@ -104,39 +105,25 @@ def shim_env(tmp_path, monkeypatch) -> ShimEnv:
     return ShimEnv(tmp_path, monkeypatch)
 
 
-def test_a_council_keys_bundle_migrates_in_one_run(shim_env, monkeypatch):
-    """Test the legacy-name read succeeds, and the bundle is re-encrypted under the new name."""
-    shim_env.bind(monkeypatch, "council-keys", "ZAI_CODING_API_KEY=old-value-1\n")
-
-    result = shim_env.run("OPENROUTER_API_KEY", "new-test-value-1")
-
-    assert result.returncode == 0, result.stderr.decode()
-    # The read fell back to the legacy name before giving up
-    assert "council-keys" in shim_env.decrypted_names()
-    assert shim_env.encrypted_names() == ["etzah-keys"]
-    # The kept line carries over, so the one run migrated the whole bundle
-    assert shim_env.encrypted_content() == (
-        "ZAI_CODING_API_KEY=old-value-1\nOPENROUTER_API_KEY=new-test-value-1\n"
-    )
-    assert "Stored OPENROUTER_API_KEY" in result.stdout.decode()
-
-
-def test_an_etzah_keys_bundle_needs_no_fallback(shim_env, monkeypatch):
-    """Test a bundle already under the new name decrypts without the legacy retry."""
+def test_an_etzah_keys_bundle_stores_the_new_key(shim_env, monkeypatch):
+    """Test a bundle under the stored name decrypts once and keeps the other keys."""
     shim_env.bind(monkeypatch, "etzah-keys", "ZAI_CODING_API_KEY=zai-test-1\n")
 
     result = shim_env.run("OPENROUTER_API_KEY", "new-test-value-1")
 
     assert result.returncode == 0, result.stderr.decode()
-    assert "council-keys" not in shim_env.decrypted_names()
+    # Both decrypts use the stored name: the existing-bundle read and the
+    # new-file verify
+    assert shim_env.decrypted_names() == ["etzah-keys", "etzah-keys"]
     assert shim_env.encrypted_names() == ["etzah-keys"]
     assert shim_env.encrypted_content() == (
         "ZAI_CODING_API_KEY=zai-test-1\nOPENROUTER_API_KEY=new-test-value-1\n"
     )
+    assert "Stored OPENROUTER_API_KEY" in result.stdout.decode()
 
 
 def test_a_bundle_under_neither_name_stores_nothing(shim_env, monkeypatch):
-    """Test a bundle bound to neither credential name exits 1 and leaves it untouched."""
+    """Test a bundle bound to the wrong name exits 1, leaves it untouched, and shows why."""
     shim_env.bind(monkeypatch, "other-name", "ZAI_CODING_API_KEY=old-value-1\n")
     bundle_bytes = shim_env.bundle.read_bytes()
 
@@ -144,6 +131,8 @@ def test_a_bundle_under_neither_name_stores_nothing(shim_env, monkeypatch):
 
     assert result.returncode == 1
     assert "nothing stored" in result.stderr.decode()
+    # The failed decrypt's own stderr reaches the terminal: nothing suppresses it
+    assert "name mismatch" in result.stderr.decode()
     # No encrypt ever ran, so no new name was written into the log
     assert not shim_env.encrypt_names.exists()
     assert shim_env.bundle.read_bytes() == bundle_bytes
