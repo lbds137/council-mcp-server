@@ -656,9 +656,9 @@ Then run `/mcp` in Claude Code to check that etzah is connected.
 ### Available Tools
 
 Once installed, the tools are available in every directory, for example:
-- `mcp__council__ask` - Ask another model a question
-- `mcp__council__code_review` - Get a second opinion on code
-- `mcp__council__debate` - Have several models argue a question, then synthesize
+- `mcp__etzah__ask` - Ask another model a question
+- `mcp__etzah__code_review` - Get a second opinion on code
+- `mcp__etzah__debate` - Have several models argue a question, then synthesize
 
 See the README for the full list.
 
@@ -669,7 +669,7 @@ See the README for the full list.
 claude
 
 # Ask for a review from a different model family:
-mcp__council__code_review
+mcp__etzah__code_review
   code: "function authenticate(user) { return user.password === 'admin'; }"
   focus: "security"
   model: "~moonshotai/kimi-latest"

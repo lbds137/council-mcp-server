@@ -120,12 +120,12 @@ All tools support an optional `model` parameter to use a specific model:
 
 ```python
 # Use Kimi for code review
-mcp__council__code_review(
+mcp__etzah__code_review(
     code="def hello(): print('world')", focus="security", model="~moonshotai/kimi-latest"
 )
 
 # Use GLM for brainstorming
-mcp__council__brainstorm(topic="API design patterns", model="~z-ai/glm-latest")
+mcp__etzah__brainstorm(topic="API design patterns", model="~z-ai/glm-latest")
 ```
 
 ## Popular Model Configurations
@@ -231,14 +231,14 @@ ls ~/.claude-mcp-servers/etzah/credentials/
 # Store or replace a key
 ./scripts/set-secret.sh OPENROUTER_API_KEY
 ```
-Then reconnect etzah and run `mcp__council__server_info` or
-`mcp__council__list_models(limit=5)`. The server log is
+Then reconnect etzah and run `mcp__etzah__server_info` or
+`mcp__etzah__list_models(limit=5)`. The server log is
 `~/.claude-mcp-servers/etzah/logs/etzah-mcp-server.log`.
 
 ### Model Not Available
 Use `list_models` to find available models:
 ```python
-mcp__council__list_models(provider="moonshotai")
+mcp__etzah__list_models(provider="moonshotai")
 ```
 
 ## Version History
