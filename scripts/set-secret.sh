@@ -24,6 +24,7 @@ fi
 DIR="${ETZAH_CREDENTIALS_DIR:-$HOME/.claude-mcp-servers/etzah/credentials}"
 BUNDLE="$DIR/keys.cred"
 CRED_NAME="etzah-keys"
+LEGACY_CRED_NAME="council-keys"
 
 if [ -t 0 ]; then
     read -rsp "Paste $NAME (input hidden): " VALUE
@@ -44,11 +45,11 @@ chmod 700 "$DIR"
 # The keys already stored, minus the one being replaced
 KEPT=""
 if [ -f "$BUNDLE" ]; then
-    if ! CURRENT="$(systemd-creds decrypt --user --name="$CRED_NAME" "$BUNDLE" -)"; then
+    if ! CURRENT="$(systemd-creds decrypt --user --name="$CRED_NAME" "$BUNDLE" - 2>/dev/null)"; then
         # Migration: a bundle encrypted before the rename is bound to the legacy
-        # name council-keys. Retry with it, then re-encrypt below under the new
-        # name — one run of this script migrates the whole bundle.
-        if ! CURRENT="$(systemd-creds decrypt --user --name="council-keys" "$BUNDLE" -)"; then
+        # name $LEGACY_CRED_NAME. Retry with it, then re-encrypt below under the
+        # new name — one run of this script migrates the whole bundle.
+        if ! CURRENT="$(systemd-creds decrypt --user --name="$LEGACY_CRED_NAME" "$BUNDLE" -)"; then
             echo "Could not decrypt $BUNDLE; nothing stored." >&2
             exit 1
         fi

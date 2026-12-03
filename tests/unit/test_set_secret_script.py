@@ -133,3 +133,17 @@ def test_an_etzah_keys_bundle_needs_no_fallback(shim_env, monkeypatch):
     assert shim_env.encrypted_content() == (
         "ZAI_CODING_API_KEY=zai-test-1\nOPENROUTER_API_KEY=new-test-value-1\n"
     )
+
+
+def test_a_bundle_under_neither_name_stores_nothing(shim_env, monkeypatch):
+    """Test a bundle bound to neither credential name exits 1 and leaves it untouched."""
+    shim_env.bind(monkeypatch, "other-name", "ZAI_CODING_API_KEY=old-value-1\n")
+    bundle_bytes = shim_env.bundle.read_bytes()
+
+    result = shim_env.run("OPENROUTER_API_KEY", "new-test-value-1")
+
+    assert result.returncode == 1
+    assert "nothing stored" in result.stderr.decode()
+    # No encrypt ever ran, so no new name was written into the log
+    assert not shim_env.encrypt_names.exists()
+    assert shim_env.bundle.read_bytes() == bundle_bytes
