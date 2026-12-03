@@ -23,7 +23,7 @@ fi
 
 DIR="${ETZAH_CREDENTIALS_DIR:-$HOME/.claude-mcp-servers/etzah/credentials}"
 BUNDLE="$DIR/keys.cred"
-CRED_NAME="council-keys"
+CRED_NAME="etzah-keys"
 
 if [ -t 0 ]; then
     read -rsp "Paste $NAME (input hidden): " VALUE

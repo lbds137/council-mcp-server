@@ -7,7 +7,7 @@ with open("README.md", encoding="utf-8") as fh:
 
 setup(
     name="etzah-mcp-server",
-    version="4.0.0",
+    version="5.0.0",
     author="lbds137",
     author_email="",
     description="MCP server for multi-model AI collaboration via OpenRouter",
