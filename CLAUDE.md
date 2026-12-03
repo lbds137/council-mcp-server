@@ -250,10 +250,8 @@ Keys are stored as encrypted systemd user credentials, not in `.env`:
 `scripts/set-secret.sh NAME` adds or replaces NAME in `~/.claude-mcp-servers/etzah/credentials/keys.cred`
 (one credential holding every key as NAME=value lines; host key + TPM2, not bound to firmware
 state), and `src/etzah/credentials.py` decrypts it lazily — on the server's first tool call, or at initialize when a key is already set in the environment. One file means one TPM decrypt
-(about 3 s; the TPM serializes them, so separate files would cost 3 s each). A machine
-still running a bundle encrypted under the old `council-keys` name pays two decrypts
-(about 6 s) until it re-encrypts with the new script. Older per-key
-`NAME.cred` files still load for names keys.cred lacks, and cost nothing otherwise. A keys.cred encrypted under the old credential name `council-keys` still loads via the fallback; re-run `scripts/set-secret.sh` per key to re-encrypt. An environment variable set before startup beats a credential; a credential
+(about 3 s; the TPM serializes them, so separate files would cost 3 s each). Older per-key
+`NAME.cred` files still load for names keys.cred lacks, and cost nothing otherwise. A keys.cred still encrypted under the old `council-keys` name costs a second TPM decrypt (about 6 s a load) but still loads via the fallback, and one run of `scripts/set-secret.sh` for any key migrates the whole bundle. An environment variable set before startup beats a credential; a credential
 beats a `.env` line.
 Never print a key. Pipe it straight into `set-secret.sh` instead.
 - `OPENROUTER_API_KEY` (required)

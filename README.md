@@ -243,6 +243,7 @@ mcp__etzah__list_models(provider="moonshotai")
 
 ## Version History
 
+- **v5.0.0**: MCP registration key and credential store renamed; versioning restored
 - **v4.0.0**: Etzah - Multi-model support via OpenRouter
 - **v3.0.0**: Modular architecture with bundler
 - **v2.0.0**: Dual-model support with fallback

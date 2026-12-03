@@ -17,7 +17,7 @@ def extract_json_from_result(result_str: str) -> dict:
     """Extract and parse JSON from server_info result.
 
     The result format is:
-    Etzah MCP Server v4.0.0
+    Etzah MCP Server v5.0.0
 
     {JSON}
 
@@ -88,12 +88,12 @@ class TestServerInfoTool:
             result = await tool.execute({})
 
         assert result.success is True
-        assert "Etzah MCP Server v4.0.0" in result.result
+        assert "Etzah MCP Server v5.0.0" in result.result
 
         # Parse JSON from result
         info = extract_json_from_result(result.result)
 
-        assert info["version"] == "4.0.0"
+        assert info["version"] == "5.0.0"
         assert info["architecture"] == "modular"
         assert info["backend"] == "OpenRouter"
         assert info["status"] == "running"
@@ -152,12 +152,12 @@ class TestServerInfoTool:
             result = await tool.execute({})
 
         assert result.success is True
-        assert "Etzah MCP Server v4.0.0" in result.result
+        assert "Etzah MCP Server v5.0.0" in result.result
 
         # Parse JSON from result
         info = extract_json_from_result(result.result)
 
-        assert info["version"] == "4.0.0"
+        assert info["version"] == "5.0.0"
         assert info["architecture"] == "modular"
         assert info["backend"] == "OpenRouter"
         assert "ask" in info["available_tools"]

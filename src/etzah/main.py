@@ -11,6 +11,7 @@ from logging.handlers import RotatingFileHandler
 from os import PathLike
 from typing import IO, Any
 
+from . import __version__
 from .core.orchestrator import ConversationOrchestrator
 from .core.registry import ToolRegistry
 from .credentials import load_credentials
@@ -47,8 +48,6 @@ logger = logging.getLogger(__name__)
 
 # Handlers run serially on the stdin thread, and a lock-wait failure can cost 15 s per retry.
 KEY_RETRY_COOLDOWN_SECONDS = 30
-
-__version__ = "4.0.0"
 
 # %(process)d keeps interleaved server starts distinguishable in the log
 LOG_FORMAT = "%(asctime)s - %(name)s - %(levelname)s - %(process)d - %(message)s"

@@ -45,8 +45,13 @@ chmod 700 "$DIR"
 KEPT=""
 if [ -f "$BUNDLE" ]; then
     if ! CURRENT="$(systemd-creds decrypt --user --name="$CRED_NAME" "$BUNDLE" -)"; then
-        echo "Could not decrypt $BUNDLE; nothing stored." >&2
-        exit 1
+        # Migration: a bundle encrypted before the rename is bound to the legacy
+        # name council-keys. Retry with it, then re-encrypt below under the new
+        # name — one run of this script migrates the whole bundle.
+        if ! CURRENT="$(systemd-creds decrypt --user --name="council-keys" "$BUNDLE" -)"; then
+            echo "Could not decrypt $BUNDLE; nothing stored." >&2
+            exit 1
+        fi
     fi
     while IFS= read -r line; do
         [ -z "$line" ] && continue

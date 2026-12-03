@@ -72,6 +72,9 @@ def load_credentials(directory: str, overrides: AbstractSet[str] = frozenset()) 
     if bundle.is_file():
         text, ran_and_failed = _decrypt(bundle, BUNDLE_CREDENTIAL_NAME)
         if text is None and ran_and_failed:
+            # Any real decrypt failure triggers this retry, not only a name
+            # mismatch: matching systemd-creds' stderr for a name mismatch would
+            # be brittle across systemd versions. Bounded: one retry per load.
             logger.info(
                 f"{BUNDLE_FILE} yielded no plaintext under {BUNDLE_CREDENTIAL_NAME}; "
                 f"trying the legacy name {LEGACY_BUNDLE_CREDENTIAL_NAME}"
