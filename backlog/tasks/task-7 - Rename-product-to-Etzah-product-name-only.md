@@ -1,9 +1,11 @@
 ---
 id: TASK-7
 title: Rename product to Etzah (product name only)
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - council
 created_date: '2026-11-29T20:02:00Z'
+updated_date: '2026-12-03T18:03:00Z'
 labels: []
 dependencies: []
 priority: low
