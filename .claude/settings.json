@@ -19,7 +19,7 @@
       "Skill(*)",
       "Bash",
       "mcp__ide__getDiagnostics",
-      "mcp__council__*",
+      "mcp__etzah__*",
       "WebFetch(domain:*)"
     ],
     "deny": []
