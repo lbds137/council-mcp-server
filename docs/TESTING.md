@@ -27,5 +27,6 @@ thing end to end, run the server from source and drive it over stdio (see
 
 ## Gates
 
-The pre-push hook and CI (Python 3.12 and 3.13) both run ruff (lint and format
-check), mypy and the full suite. A push or merge with a failing gate doesn't go out.
+The machine-installed push-gate hook owns the push (it checks the cloud-suite
+green stamp); ruff, mypy and the full suite run in the cloud suite and CI
+(Python 3.12 and 3.13). A push or merge with a failing gate doesn't go out.

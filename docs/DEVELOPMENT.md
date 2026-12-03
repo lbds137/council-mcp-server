@@ -9,12 +9,11 @@ This guide covers the development setup and workflow for the Etzah MCP Server pr
 git clone https://github.com/lbds137/etzah-mcp-server.git
 cd etzah-mcp-server
 
-# Create the repo venv (the Makefile and pre-push hook use .venv)
+# Create the repo venv (the Makefile uses .venv)
 python3 -m venv .venv
 
-# Install with development dependencies and the git hooks
+# Install with development dependencies (this also installs the pre-commit hooks)
 make install-dev
-./scripts/install-hooks.sh
 
 # Run tests
 make test
@@ -88,8 +87,9 @@ make pre-commit
 - **Merge conflict** detection
 - **ruff** linting and formatting
 
-The pre-push hook (`hooks/pre-push`) runs ruff (lint and format check), mypy and
-the full test suite before every push.
+The machine-installed push-gate hook owns the push: it checks the cloud-suite
+green stamp for the exact pushed tree; ruff, mypy and pytest run in the cloud
+suite and CI.
 
 ### Testing
 
