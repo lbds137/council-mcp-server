@@ -20,27 +20,27 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 Since this MCP server is already running, you can use these tools directly:
 
 ### Core Tools
-- `mcp__council__ask` - Ask any model general questions
-- `mcp__council__code_review` - Get code review
-- `mcp__council__brainstorm` - Brainstorm ideas with AI
-- `mcp__council__test_cases` - Generate test cases
-- `mcp__council__explain` - Get explanations
-- `mcp__council__synthesize_perspectives` - Combine multiple viewpoints
-- `mcp__council__debate` - 2-4 models debate a topic (openings, rebuttals, synthesis; optional `criteria` for a scored decision table); calls run in parallel, one per debater per round
-- `mcp__council__debug` - Diagnose an error (with `session_id`, inherits the session's model and `private_only` state unless `model` overrides it)
-- `mcp__council__refactor` - Suggest refactorings
+- `mcp__etzah__ask` - Ask any model general questions
+- `mcp__etzah__code_review` - Get code review
+- `mcp__etzah__brainstorm` - Brainstorm ideas with AI
+- `mcp__etzah__test_cases` - Generate test cases
+- `mcp__etzah__explain` - Get explanations
+- `mcp__etzah__synthesize_perspectives` - Combine multiple viewpoints
+- `mcp__etzah__debate` - 2-4 models debate a topic (openings, rebuttals, synthesis; optional `criteria` for a scored decision table); calls run in parallel, one per debater per round
+- `mcp__etzah__debug` - Diagnose an error (with `session_id`, inherits the session's model and `private_only` state unless `model` overrides it)
+- `mcp__etzah__refactor` - Suggest refactorings
 
 All 11 LLM-calling tools (`ask`, `code_review`, `debug`, `refactor`, `explain`, `brainstorm`, `test_cases`, `synthesize_perspectives`, `debate`, `start_conversation`, `continue_conversation`) accept `private_only: true` to restrict execution to local subscription CLIs (`claude`, `agy`) and the 5-vendor OpenRouter allowlist (`anthropic`, `openai` non-oss, `google` Gemini on Vertex, `mistralai`, and Mistral-hosted `z-ai/glm-5.3`, `glm-5.3-flash`, `glm-5.2`, `glm-latest`, `glm-flash-latest`) with `allow_fallbacks=false` and `data_collection=deny`.
 
 ### Conversations
-- `mcp__council__start_conversation` / `continue_conversation` - Multi-turn conversation with a model
-- `mcp__council__get_conversation_history` / `list_conversations` / `end_conversation`
+- `mcp__etzah__start_conversation` / `continue_conversation` - Multi-turn conversation with a model
+- `mcp__etzah__get_conversation_history` / `list_conversations` / `end_conversation`
 
 ### Model Management
-- `mcp__council__server_info` - Check server status and current model
-- `mcp__council__list_models` - List available models with filtering
-- `mcp__council__set_model` - Change the active model
-- `mcp__council__recommend_model` - Suggest models for a task
+- `mcp__etzah__server_info` - Check server status and current model
+- `mcp__etzah__list_models` - List available models with filtering
+- `mcp__etzah__set_model` - Change the active model
+- `mcp__etzah__recommend_model` - Suggest models for a task
 
 ### Using Model Override
 
@@ -48,14 +48,14 @@ All tools support an optional `model` parameter to override the default model:
 
 ```python
 # Use a specific model for a code review
-mcp__council__code_review(
+mcp__etzah__code_review(
     code="def hello(): print('world')",
     focus="security",
     model="~moonshotai/kimi-latest",  # Override default model
 )
 
 # Ask a specific model
-mcp__council__ask(question="Explain quantum computing", model="~z-ai/glm-latest")
+mcp__etzah__ask(question="Explain quantum computing", model="~z-ai/glm-latest")
 ```
 
 ## Development Workflow
@@ -85,8 +85,8 @@ commit and running the script again; `~/.claude-mcp-servers/etzah/INSTALLED` rec
 live sha and time.
 
 ### 3. Testing Changes
-1. After deploying, reconnect council in each open session (`/mcp` → council → Reconnect)
-2. Test with: `mcp__council__server_info`
+1. After deploying, reconnect etzah in each open session (`/mcp` → etzah → Reconnect)
+2. Test with: `mcp__etzah__server_info`
 3. Verify the server is running and models are available
 4. Test each tool to ensure functionality
 
@@ -137,10 +137,10 @@ fills its project slots.
 - **Local-only list** (the driver keeps these; never in a spec): the TPM-sealed keys under
   `~/.claude-mcp-servers/etzah/credentials`, the installed server and `scripts/install.sh`
   (an install is machine-wide), and anything that calls OpenRouter or Z.ai live (the
-  `mcp__council__*` tools, `make check-models`).
-- **Not adopted yet:** cloud units (no cloud step-0 script exists; units run locally until one
-  is written, starting from the local step 0 on a 3.12 or 3.13 toolchain, no secrets needed)
-  and the `dispatch-posture-gate` hook (`HARNESS_DISPATCH_SRC_RE` unset; enable it if inline
+  `mcp__etzah__*` tools, `make check-models`).
+- **Adopted:** cloud units (the cloud-test suite is this repo's push gate; a green cloud run
+  on the exact pushed tree records the push-gate stamp). Not adopted: the
+  `dispatch-posture-gate` hook (`HARNESS_DISPATCH_SRC_RE` unset; enable it if inline
   edits keep slipping past the ~5-line rule).
 
 ## Code Architecture
@@ -306,7 +306,7 @@ ETZAH_CLAUDE_CLI=1                                # Route explicit Anthropic mod
 ### Check Server Status
 ```bash
 # From Claude
-mcp__council__server_info
+mcp__etzah__server_info
 
 # Check logs
 tail -f ~/.claude-mcp-servers/etzah/logs/etzah-mcp-server.log
@@ -318,7 +318,7 @@ tail -f ~/.claude-mcp-servers/etzah/logs/etzah-mcp-server.log
 3. **Timeout errors** - Increase ETZAH_TIMEOUT
 4. **Rate limits** - OpenRouter has per-model rate limits
 5. **Etzah serves no keys** - Check `$XDG_RUNTIME_DIR/etzah/tpm-stalled`. Keys decrypt on the first tool call (at initialize instead when a key is already set in the environment), taking turns through the lock `$XDG_RUNTIME_DIR/etzah/decrypt.lock` (15 s wait). A timed-out decrypt writes `tpm-stalled`, and decrypts then skip the TPM for 5 minutes; a reboot clears it. The server retries the decrypt on its next tool call (at most every 30 s, `KEY_RETRY_COOLDOWN_SECONDS` in `main.py`), so it recovers without a reconnect once the TPM is free. Cause seen 2026-09-24: parallel headless `claude -p` workers each started etzah and wedged the TPM queue (16+ D-state kworkers). Headless `claude -p` calls must pass `--strict-mcp-config` so they load no MCP servers.
-6. **Stale server in a long-lived session** - If `server_info` shows a default model other than `ETZAH_DEFAULT_MODEL` in the installed `.env` (e.g. `anthropic/claude-opus-4.6`), the process predates the current install. Its GLM calls then go through billed OpenRouter (the `[Model: …]` label lacks `· Z.ai plan`). Pass `model:` explicitly, or reconnect (`/mcp` → council → Reconnect).
+6. **Stale server in a long-lived session** - If `server_info` shows a default model other than `ETZAH_DEFAULT_MODEL` in the installed `.env` (e.g. `anthropic/claude-opus-4.6`), the process predates the current install. Its GLM calls then go through billed OpenRouter (the `[Model: …]` label lacks `· Z.ai plan`). Pass `model:` explicitly, or reconnect (`/mcp` → etzah → Reconnect).
 7. **Old server process after a reconnect** - Claude Code keeps the replaced server process alive, idle, until the session exits. Stopping it by PID with `kill -TERM <pid>` is safe; etzah keeps working (tested 2026-09-23). List first and kill by PID, never by pattern.
 8. **Context windows** - OpenRouter's headline `context_length` is the largest window ANY provider serves (GLM-5.3 shows 1.31M because of Cloudflare; Z.ai and most hosts serve 1M). Read real per-provider windows from `/api/v1/models/<id>/endpoints`. Registry `context_window` is the median across providers.
 
@@ -331,14 +331,14 @@ make test                    # Run tests (repo .venv)
 make check-models            # Find registry model IDs OpenRouter dropped
 
 # Testing MCP Tools (from Claude)
-mcp__council__server_info          # Check status
-mcp__council__ask                  # General query
-mcp__council__code_review          # Review code
-mcp__council__brainstorm           # Generate ideas
-mcp__council__test_cases           # Create tests
-mcp__council__explain              # Get explanation
-mcp__council__list_models          # List available models
-mcp__council__set_model            # Change active model
+mcp__etzah__server_info          # Check status
+mcp__etzah__ask                  # General query
+mcp__etzah__code_review          # Review code
+mcp__etzah__brainstorm           # Generate ideas
+mcp__etzah__test_cases           # Create tests
+mcp__etzah__explain              # Get explanation
+mcp__etzah__list_models          # List available models
+mcp__etzah__set_model            # Change active model
 
 # Configuration
 scripts/set-secret.sh OPENROUTER_API_KEY   # Store the key (encrypted)
@@ -357,6 +357,6 @@ vim ~/.claude-mcp-servers/etzah/.env     # Optional settings (default model, TTL
 1. **Multi-model collaboration** - Use different models for different tasks
 2. **Model override** - All tools support optional `model` parameter
 3. **OpenRouter pricing** - Some models are free, others are paid
-4. **Updates require a reconnect** - Run `scripts/install.sh`, then `/mcp` → council → Reconnect
+4. **Updates require a reconnect** - Run `scripts/install.sh`, then `/mcp` → etzah → Reconnect
 
 Remember: Etzah enhances Claude's capabilities through collaboration with any AI model. Use the right model for each task!
