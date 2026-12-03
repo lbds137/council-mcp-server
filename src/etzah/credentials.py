@@ -38,7 +38,8 @@ DECRYPT_TIMEOUT_SECONDS = 20
 LOCK_WAIT_SECONDS = 15
 STALL_BACKOFF_SECONDS = 300
 BUNDLE_FILE = "keys.cred"
-BUNDLE_CREDENTIAL_NAME = "council-keys"
+BUNDLE_CREDENTIAL_NAME = "etzah-keys"
+LEGACY_BUNDLE_CREDENTIAL_NAME = "council-keys"
 
 
 def load_credentials(directory: str, overrides: AbstractSet[str] = frozenset()) -> list[str]:
@@ -65,6 +66,12 @@ def load_credentials(directory: str, overrides: AbstractSet[str] = frozenset()) 
     bundle = credential_dir / BUNDLE_FILE
     if bundle.is_file():
         text = _decrypt(bundle, BUNDLE_CREDENTIAL_NAME)
+        if text is None:
+            logger.info(
+                f"{BUNDLE_FILE} yielded no plaintext under {BUNDLE_CREDENTIAL_NAME}; "
+                f"trying the legacy name {LEGACY_BUNDLE_CREDENTIAL_NAME}"
+            )
+            text = _decrypt(bundle, LEGACY_BUNDLE_CREDENTIAL_NAME)
         if text is not None:
             for number, line in enumerate(text.splitlines(), 1):
                 if not line.strip():

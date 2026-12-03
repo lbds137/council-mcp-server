@@ -5,7 +5,12 @@ All notable changes to the Etzah MCP Server will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [5.0.0] - 2026-12-03
+
+### Changed
+- Renamed the MCP registration key and the credential store name: the server registers as `etzah` (tools `mcp__etzah__*`, the repo settings allow rule follows), and the systemd credential `council-keys` renames to `etzah-keys`. `scripts/set-secret.sh` writes under the new name; `credentials.py` tries `etzah-keys` first and keeps `council-keys` working as a fallback, so bundles not yet re-encrypted with the new script keep loading.
+
+## [4.0.0] - 2026-12-03
 
 ### Added
 - Progress notifications: when the client sends a `progressToken` (Claude Code does), a tool can call `report_progress` and the server sends `notifications/progress` during the call. `debate` reports each finished model call ("3/7 · Opening from Debater 2 (~z-ai/glm-latest) in"), so a minutes-long debate is no longer silent until it ends
@@ -97,6 +102,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Environment variable configuration
 - Comprehensive test suite
 
-[Unreleased]: https://github.com/lbds137/etzah-mcp-server/compare/v2.0.0...HEAD
+[5.0.0]: https://github.com/lbds137/etzah-mcp-server/compare/v4.0.0...v5.0.0
+[4.0.0]: https://github.com/lbds137/etzah-mcp-server/releases/tag/v4.0.0
 [2.0.0]: https://github.com/lbds137/etzah-mcp-server/compare/v1.0.0...v2.0.0
 [1.0.0]: https://github.com/lbds137/etzah-mcp-server/releases/tag/v1.0.0

@@ -176,7 +176,87 @@ class TestCombinedKeysFile:
         assert loaded == ["OPENROUTER_API_KEY", "ZAI_CODING_API_KEY"]
         assert os.environ["ZAI_CODING_API_KEY"] == ZAI_SECRET
         assert mock_run.call_count == 1
+        assert "--name=etzah-keys" in mock_run.call_args[0][0]
+
+    @patch("etzah.credentials.subprocess.run")
+    def test_new_credential_name_needs_a_single_decrypt(self, mock_run, bundle_dir):
+        """Test keys.cred under the new name loads without a legacy fallback attempt."""
+        mock_run.return_value = bundle(f"OPENROUTER_API_KEY={SECRET}\n")
+
+        loaded = load_credentials(str(bundle_dir))
+
+        assert loaded == ["OPENROUTER_API_KEY"]
+        assert mock_run.call_count == 1
+        assert "--name=etzah-keys" in mock_run.call_args[0][0]
+
+    @patch("etzah.credentials.subprocess.run")
+    def test_legacy_credential_name_is_tried_when_the_new_name_fails(
+        self, mock_run, bundle_dir, caplog
+    ):
+        """Test keys.cred still encrypted under council-keys loads via the fallback."""
+        mock_run.side_effect = [
+            Mock(returncode=1, stdout=b"", stderr=b"Credential name mismatch"),
+            bundle(f"OPENROUTER_API_KEY={SECRET}\n"),
+        ]
+
+        with caplog.at_level(logging.INFO):
+            loaded = load_credentials(str(bundle_dir))
+
+        assert loaded == ["OPENROUTER_API_KEY"]
+        assert os.environ["OPENROUTER_API_KEY"] == SECRET
+        first, second = mock_run.call_args_list
+        assert "--name=etzah-keys" in first[0][0]
+        assert "--name=council-keys" in second[0][0]
+        assert "yielded no plaintext under etzah-keys" in caplog.text
+        assert "trying the legacy name council-keys" in caplog.text
+
+    @patch("etzah.credentials.subprocess.run")
+    def test_both_credential_names_failing_loads_nothing(self, mock_run, bundle_dir):
+        """Test keys.cred that decrypts under neither name is skipped, after both tries."""
+        mock_run.side_effect = [
+            Mock(returncode=1, stdout=b"", stderr=b"Credential name mismatch"),
+            Mock(returncode=1, stdout=b"", stderr=b"Credential name mismatch"),
+        ]
+
+        assert load_credentials(str(bundle_dir)) == []
+        assert "OPENROUTER_API_KEY" not in os.environ
+        first, second = mock_run.call_args_list
+        assert "--name=etzah-keys" in first[0][0]
+        assert "--name=council-keys" in second[0][0]
+
+    @patch("etzah.credentials.subprocess.run")
+    def test_lock_wait_expiry_on_the_new_name_retries_the_legacy_name(
+        self, mock_run, bundle_dir, monkeypatch
+    ):
+        """Test a guard-skip on the first attempt still reaches the legacy-name decrypt."""
+        monkeypatch.setattr(credentials, "_state_dir", lambda: bundle_dir)
+        monkeypatch.setattr(credentials, "_stalled_recently", lambda marker: False)
+        monkeypatch.setattr(credentials, "_acquire", Mock(side_effect=[False, True]))
+        mock_run.return_value = bundle(f"OPENROUTER_API_KEY={SECRET}\n")
+
+        loaded = load_credentials(str(bundle_dir))
+
+        assert loaded == ["OPENROUTER_API_KEY"]
+        assert mock_run.call_count == 1
         assert "--name=council-keys" in mock_run.call_args[0][0]
+        assert str(bundle_dir / "keys.cred") in mock_run.call_args[0][0]
+
+    @patch("etzah.credentials.subprocess.run")
+    def test_a_stalled_tpm_skips_both_credential_names_without_decrypting(
+        self, mock_run, bundle_dir, monkeypatch, caplog
+    ):
+        """Test both attempts back off on the stall marker, costing no decrypt."""
+        monkeypatch.setattr(credentials, "_state_dir", lambda: bundle_dir)
+        monkeypatch.setattr(credentials, "_stalled_recently", lambda marker: True)
+
+        with caplog.at_level(logging.INFO):
+            loaded = load_credentials(str(bundle_dir))
+
+        assert loaded == []
+        assert "OPENROUTER_API_KEY" not in os.environ
+        mock_run.assert_not_called()
+        assert "yielded no plaintext under etzah-keys" in caplog.text
+        assert "trying the legacy name council-keys" in caplog.text
 
     @patch("etzah.credentials.subprocess.run")
     def test_old_per_key_file_is_not_decrypted_when_the_bundle_has_it(self, mock_run, bundle_dir):
@@ -265,6 +345,7 @@ class TestCombinedKeysFile:
         (bundle_dir / "OPENROUTER_API_KEY.cred").write_bytes(b"ciphertext")
         mock_run.side_effect = [
             Mock(returncode=1, stdout=b"", stderr=b"TPM unavailable"),
+            Mock(returncode=1, stdout=b"", stderr=b"TPM unavailable"),
             decrypted(),
         ]
 
@@ -273,6 +354,7 @@ class TestCombinedKeysFile:
 
         assert loaded == ["OPENROUTER_API_KEY"]
         assert "Could not decrypt credential keys.cred: TPM unavailable" in caplog.text
+        assert "OPENROUTER_API_KEY.cred" in " ".join(mock_run.call_args[0][0])
 
 
 class TestTpmGuard:

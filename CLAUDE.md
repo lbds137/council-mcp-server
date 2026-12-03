@@ -92,7 +92,7 @@ live sha and time.
 
 ### 4. Shipping Changes
 The owner doesn't read diffs; the pre-push hook and CI are the gates.
-- **Every change lands by PR**, never straight to `main`: branch → push → PR. Open it as the owner and not as a draft, because `automerge` only fires for those. The pre-push hook runs ruff (lint and format), mypy and pytest. The `claude-review` job reviews the PR, and `automerge` rebase-merges it once the review passes and `test (3.12)` and `test (3.13)` are green. Never merge by hand (`gh pr merge`): a hand merge skips the review gate. The one exception is a PR that changes `.github/workflows/claude-code-review.yml`. The action skips its own review there, so the owner reads it and merges it by hand. (Owner ruling 2026-10-27.)
+- **Every change lands by PR**, never straight to `main`: branch → push → PR. Open it as the owner and not as a draft, because `automerge` only fires for those. The installed pre-push hook is push-gate — it checks the cloud-suite green stamp (the green-trees TSV) for the exact pushed tree; ruff, mypy and pytest run in the cloud suite (`.claude/cloud/step0.md` + `setup.sh` + `suite.md`) and in CI. The `claude-review` job reviews the PR, and `automerge` rebase-merges it once the review passes and `test (3.12)` and `test (3.13)` are green. Never merge by hand (`gh pr merge`): a hand merge skips the review gate. The one exception is a PR that changes `.github/workflows/claude-code-review.yml`. The action skips its own review there, so the owner reads it and merges it by hand. (Owner ruling 2026-10-27.)
 - The fleet's backlog-only direct commit (owner ruling 2026-11-19) needs a store lint to pass first. The pinned backlog.md 1.55.3 has none, so here backlog changes go by PR too.
 - The GitHub ruleset in `.github/rulesets/main.json` ("Protect main", updated 2026-11-20 to the repo standard) requires the PR and those checks, blocks force-pushes, deletion and merge commits, and has no bypass. Never rewrite `main`'s history.
 - Code changes over ~5 lines go through delegation (§ 5); docs and CLAUDE.md edits stay inline
@@ -119,7 +119,7 @@ fills its project slots.
   compatibility is checked only by CI.
 - **The step-0 self-heal block in the delegation skill is the one sanctioned `git reset --hard`
   in this repo.**
-- **Gate** (what the commit hook, the pre-push hook and CI run; copy into every spec, run one
+- **Gate** (what the commit hook, the cloud suite and CI run; copy into every spec, run one
   at a time): `make lint`, `.venv/bin/python -m ruff format --check src/ tests/ scripts/` (the
   check form; `make format` rewrites files), `make type-check`, `make test` (about 600 tests,
   about 10 s, no key or TPM needed: provider calls are patched), `make pre-commit` (the
@@ -138,8 +138,10 @@ fills its project slots.
   `~/.claude-mcp-servers/etzah/credentials`, the installed server and `scripts/install.sh`
   (an install is machine-wide), and anything that calls OpenRouter or Z.ai live (the
   `mcp__etzah__*` tools, `make check-models`).
-- **Adopted:** cloud units (the cloud-test suite is this repo's push gate; a green cloud run
-  on the exact pushed tree records the push-gate stamp). Not adopted: the
+- **Adopted:** cloud units — the cloud suite (`.claude/cloud/step0.md`, `setup.sh` and
+  `suite.md`) runs the checks (ruff, mypy, pytest); `cloud-test record RUN` records a green
+  run's exact tree, and the installed push-gate hook admits only trees with a recorded
+  stamp. Not adopted: the
   `dispatch-posture-gate` hook (`HARNESS_DISPATCH_SRC_RE` unset; enable it if inline
   edits keep slipping past the ~5-line rule).
 
