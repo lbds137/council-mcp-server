@@ -2,8 +2,8 @@
 
 import pytest
 
-from council.discovery.model_registry import TaskType, get_recommendations_for_task
-from council.tools.recommend_model import RecommendModelTool
+from etzah.discovery.model_registry import TaskType, get_recommendations_for_task
+from etzah.tools.recommend_model import RecommendModelTool
 
 
 class TestRecommendModelTool:
@@ -265,7 +265,7 @@ class TestPreferFastAndMinContext:
     @pytest.mark.asyncio
     async def test_prefer_fast_puts_rated_flash_models_first_best_rating_first(self):
         """For vision, the A-rated flash models come before the B-rated one."""
-        from council.discovery.model_registry import MODEL_REGISTRY, ModelClass
+        from etzah.discovery.model_registry import MODEL_REGISTRY, ModelClass
 
         result = await RecommendModelTool().execute({"task": "vision", "prefer_fast": True})
 
@@ -319,7 +319,7 @@ class TestPreferFastAndMinContext:
 
     def test_token_labels_keep_near_values_apart(self):
         """1,048,576 and 1,050,000 get different labels."""
-        from council.tools.recommend_model import _tokens
+        from etzah.tools.recommend_model import _tokens
 
         assert _tokens(1_048_576) == "1.049M"
         assert _tokens(1_050_000) == "1.05M"
@@ -329,7 +329,7 @@ class TestPreferFastAndMinContext:
     @pytest.mark.asyncio
     async def test_only_models_that_would_have_been_listed_are_named(self, monkeypatch):
         """A small-window model below the top five isn't reported as left out."""
-        from council.discovery import model_registry
+        from etzah.discovery import model_registry
 
         coding = list(model_registry.TASK_RECOMMENDATIONS[TaskType.CODING])
         monkeypatch.setitem(

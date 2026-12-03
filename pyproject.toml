@@ -17,7 +17,7 @@ select = ["E", "F", "W", "I", "B", "UP"]
 "tests/**" = ["E501"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["council", "tests"]
+known-first-party = ["etzah", "tests"]
 
 [tool.mypy]
 python_version = "3.12"
@@ -37,7 +37,7 @@ strict_equality = true
 # pytest reads its settings from pytest.ini
 
 [tool.coverage.run]
-source = ["council"]
+source = ["etzah"]
 omit = ["*/tests/*", "*/__init__.py"]
 
 [tool.coverage.report]

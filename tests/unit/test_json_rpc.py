@@ -7,7 +7,7 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from council.json_rpc import (
+from etzah.json_rpc import (
     ERROR_INTERNAL,
     ERROR_INVALID_REQUEST,
     ERROR_METHOD_NOT_FOUND,
@@ -316,7 +316,7 @@ class TestJsonRpcServer:
 
         Writes exactly two responses (for initialize and tools/list), none
         for the notification. Regression test for the bug that caused
-        Claude Code to drop council tools after a stricter MCP client update.
+        Claude Code to drop etzah tools after a stricter MCP client update.
         """
         server = JsonRpcServer("test-server")
         server.register_handler(

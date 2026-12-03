@@ -1,7 +1,7 @@
 #!/bin/bash
-# Store a council API key in the encrypted systemd user credential keys.cred.
+# Store an Etzah API key in the encrypted systemd user credential keys.cred.
 #
-# keys.cred holds every key as NAME=value lines, so council decrypts once at
+# keys.cred holds every key as NAME=value lines, so etzah decrypts once at
 # startup. Only this user on this machine can decrypt it (host key + TPM2, not
 # bound to firmware state, so BIOS updates don't lock it).
 #
@@ -9,7 +9,7 @@
 #   <command that prints the key> | scripts/set-secret.sh NAME
 #   scripts/set-secret.sh NAME        # prompts; input is hidden
 #
-# NAME is the environment variable council reads, e.g. OPENROUTER_API_KEY.
+# NAME is the environment variable etzah reads, e.g. OPENROUTER_API_KEY.
 # Setting a NAME that is already stored replaces it; other keys are kept.
 # Keys never touch a plaintext file: they pass through shell variables and pipes.
 
@@ -21,7 +21,7 @@ if [[ ! "$NAME" =~ ^[A-Z][A-Z0-9_]*$ ]]; then
     exit 1
 fi
 
-DIR="${COUNCIL_CREDENTIALS_DIR:-$HOME/.claude-mcp-servers/council/credentials}"
+DIR="${ETZAH_CREDENTIALS_DIR:-$HOME/.claude-mcp-servers/etzah/credentials}"
 BUNDLE="$DIR/keys.cred"
 CRED_NAME="council-keys"
 

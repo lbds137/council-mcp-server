@@ -1,13 +1,13 @@
 # Development Guide
 
-This guide covers the development setup and workflow for the Council MCP Server project.
+This guide covers the development setup and workflow for the Etzah MCP Server project.
 
 ## Quick Start
 
 ```bash
 # Clone the repository
-git clone https://github.com/lbds137/council-mcp-server.git
-cd council-mcp-server
+git clone https://github.com/lbds137/etzah-mcp-server.git
+cd etzah-mcp-server
 
 # Create the repo venv (the Makefile and pre-push hook use .venv)
 python3 -m venv .venv
@@ -35,7 +35,7 @@ make format        # Sort imports and format code with ruff
 make type-check    # Run mypy type checking
 make pre-commit    # Run all pre-commit hooks
 make clean         # Clean up generated files
-make update-mcp    # Deploy to ~/.claude-mcp-servers/council (scripts/install.sh)
+make update-mcp    # Deploy to ~/.claude-mcp-servers/etzah (scripts/install.sh)
 make check-models  # Find registry model IDs OpenRouter no longer lists
 ```
 
@@ -102,7 +102,7 @@ make test
 make test-cov
 
 # Run specific test
-.venv/bin/python -m pytest tests/unit/test_council/test_manager.py -v
+.venv/bin/python -m pytest tests/unit/test_etzah/test_manager.py -v
 ```
 
 #### Test Coverage
@@ -132,7 +132,7 @@ merges itself once the Claude review passes and CI is green.
 2. **Make changes and test**
    ```bash
    # Make your changes
-   vim src/council/main.py
+   vim src/etzah/main.py
 
    # Run tests
    make test
@@ -202,7 +202,7 @@ merges itself once the Claude review passes and CI is green.
    ```bash
    printf '%s\n' \
      '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"cli","version":"0"}}}' \
-     '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}' | .venv/bin/python -m council.main
+     '{"jsonrpc":"2.0","id":2,"method":"tools/list","params":{}}' | .venv/bin/python -m etzah.main
    ```
 
 3. **Check pre-commit issues**:
@@ -213,7 +213,7 @@ merges itself once the Claude review passes and CI is green.
 ### Release Process
 
 1. **Update version** in:
-   - `src/council/main.py`
+   - `src/etzah/main.py`
    - `setup.py`
    - `CHANGELOG.md`
 

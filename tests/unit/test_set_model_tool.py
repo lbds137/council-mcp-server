@@ -6,8 +6,8 @@ from unittest.mock import Mock, patch
 
 import pytest
 
-from council.providers.base import ModelInfo
-from council.tools.set_model import SetModelTool
+from etzah.providers.base import ModelInfo
+from etzah.tools.set_model import SetModelTool
 
 
 @pytest.fixture
@@ -26,7 +26,7 @@ def manager():
 def server(manager):
     """Install a fake server instance exposing model_manager (as main.py does)."""
     instance = SimpleNamespace(model_manager=manager)
-    with patch("council._server_instance", instance):
+    with patch("etzah._server_instance", instance):
         yield instance
 
 
@@ -129,7 +129,7 @@ class TestSetModelToolExecute:
     async def test_manager_without_get_model_info(self):
         """Validation is optional: a manager without get_model_info still switches."""
         mgr = SimpleNamespace(set_model=Mock(return_value=True))
-        with patch("council._server_instance", SimpleNamespace(model_manager=mgr)):
+        with patch("etzah._server_instance", SimpleNamespace(model_manager=mgr)):
             result = await SetModelTool().execute({"model": "~z-ai/glm-latest"})
         assert result.success is True
         # Without an active_model attribute the requested ID is echoed back.
@@ -138,7 +138,7 @@ class TestSetModelToolExecute:
     @pytest.mark.asyncio
     async def test_manager_without_set_model(self):
         """A manager that cannot set models is reported as unsupported."""
-        with patch("council._server_instance", SimpleNamespace(model_manager=object())):
+        with patch("etzah._server_instance", SimpleNamespace(model_manager=object())):
             result = await SetModelTool().execute({"model": "~z-ai/glm-latest"})
         assert result.success is False
         assert result.error == "Manager does not support setting models"
@@ -146,7 +146,7 @@ class TestSetModelToolExecute:
     @pytest.mark.asyncio
     async def test_manager_unavailable(self):
         """With no server instance, the tool reports it."""
-        with patch("council._server_instance", None):
+        with patch("etzah._server_instance", None):
             result = await SetModelTool().execute({"model": "~z-ai/glm-latest"})
         assert result.success is False
         assert result.error == "Model manager not available"

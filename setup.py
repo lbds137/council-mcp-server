@@ -1,4 +1,4 @@
-"""Setup configuration for Council MCP Server"""
+"""Setup configuration for Etzah MCP Server"""
 
 from setuptools import find_packages, setup
 
@@ -6,14 +6,14 @@ with open("README.md", encoding="utf-8") as fh:
     long_description = fh.read()
 
 setup(
-    name="council-mcp-server",
+    name="etzah-mcp-server",
     version="4.0.0",
     author="lbds137",
     author_email="",
     description="MCP server for multi-model AI collaboration via OpenRouter",
     long_description=long_description,
     long_description_content_type="text/markdown",
-    url="https://github.com/lbds137/council-mcp-server",
+    url="https://github.com/lbds137/etzah-mcp-server",
     package_dir={"": "src"},
     packages=find_packages(where="src"),
     classifiers=[
@@ -43,7 +43,7 @@ setup(
     },
     entry_points={
         "console_scripts": [
-            "council-mcp-server=council.main:main",
+            "etzah-mcp-server=etzah.main:main",
         ],
     },
 )

@@ -1,4 +1,4 @@
-# CLAUDE.md - Council MCP Server
+# CLAUDE.md - Etzah MCP Server
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-**Council** is a Model Context Protocol (MCP) server that enables Claude to collaborate with multiple AI models via OpenRouter. It provides a provider-agnostic way for AI-to-AI collaboration on complex tasks, with access to GPT, Gemini, DeepSeek, Kimi, GLM, Qwen and many other models.
+**Etzah** is a Model Context Protocol (MCP) server that enables Claude to collaborate with multiple AI models via OpenRouter. It provides a provider-agnostic way for AI-to-AI collaboration on complex tasks, with access to GPT, Gemini, DeepSeek, Kimi, GLM, Qwen and many other models.
 
 ### Key Features
 - **Multi-Model Support**: Hundreds of models via OpenRouter, plus GLM on the Z.ai coding plan
@@ -61,7 +61,7 @@ mcp__council__ask(question="Explain quantum computing", model="~z-ai/glm-latest"
 ## Development Workflow
 
 ### 1. Making Changes
-1. Edit files in `src/council/`
+1. Edit files in `src/etzah/`
 2. Add tests in `tests/`
 3. Test locally: `make test` (runs `.venv/bin/python -m pytest tests/`)
 
@@ -75,13 +75,13 @@ The old `docs/IMPROVEMENT_IDEAS.md` is a pointer; its history is in git.
 ### 2. Deploying Changes
 ```bash
 # Install or update: pip-installs the checked-out commit (from git) into
-# ~/.claude-mcp-servers/council/.venv and records it in INSTALLED there
+# ~/.claude-mcp-servers/etzah/.venv and records it in INSTALLED there
 ./scripts/install.sh
 ```
 Only committed code ships: the script warns about uncommitted changes and leaves them
 out, so commit (and normally merge) first. The install is a snapshot, not editable, so the
 running server doesn't follow branch switches. Roll back by checking out the earlier
-commit and running the script again; `~/.claude-mcp-servers/council/INSTALLED` records the
+commit and running the script again; `~/.claude-mcp-servers/etzah/INSTALLED` records the
 live sha and time.
 
 ### 3. Testing Changes
@@ -129,13 +129,13 @@ fills its project slots.
 - **Ceilings:** ruff `line-length = 100`, rules E/F/W/I/B/UP, `tests/**` exempt from E501;
   mypy checks `src/` only, with `warn_unused_ignores`, so a stale `# type: ignore` fails it.
   No file or function length caps, no coverage threshold.
-- **Landmines:** tool discovery (`src/council/core/registry.py`) imports every `tools/*.py`
+- **Landmines:** tool discovery (`src/etzah/core/registry.py`) imports every `tools/*.py`
   file except `base.py` and `_`-prefixed ones, and registers each concrete `MCPTool` subclass
   defined there, so a second concrete subclass in a tool file (a shared base that implements
   every abstract member, a copy left behind) becomes a live tool; plain helper classes are
   fine. `is_cacheable` must stay False for any tool that reads or changes server state.
 - **Local-only list** (the driver keeps these; never in a spec): the TPM-sealed keys under
-  `~/.claude-mcp-servers/council/credentials`, the installed server and `scripts/install.sh`
+  `~/.claude-mcp-servers/etzah/credentials`, the installed server and `scripts/install.sh`
   (an install is machine-wide), and anything that calls OpenRouter or Z.ai live (the
   `mcp__council__*` tools, `make check-models`).
 - **Not adopted yet:** cloud units (no cloud step-0 script exists; units run locally until one
@@ -147,8 +147,8 @@ fills its project slots.
 
 ### Directory Structure
 ```
-src/council/
-├── main.py              # CouncilMCPServer (entry point)
+src/etzah/
+├── main.py              # EtzahMCPServer (entry point)
 ├── manager.py           # ModelManager: routes GLM to the Z.ai plan, the rest to OpenRouter
 ├── credentials.py       # Decrypts systemd user credentials into the environment
 ├── json_rpc.py          # JSON-RPC 2.0 implementation
@@ -178,24 +178,24 @@ src/council/
 
 ### Core Components
 
-1. **ModelManager** (`src/council/manager.py`)
+1. **ModelManager** (`src/etzah/manager.py`)
    - Routes GLM requests the Z.ai plan carries to the plan (one OpenRouter retry on failure), everything else to OpenRouter
    - Manages active model selection
    - Handles model override per-request
 
-2. **OpenRouterProvider** (`src/council/providers/openrouter.py`)
+2. **OpenRouterProvider** (`src/etzah/providers/openrouter.py`)
    - OpenAI-compatible API client
    - Model listing and discovery
    - Error handling and retries
 
-3. **CouncilMCPServer** (`src/council/main.py`)
+3. **EtzahMCPServer** (`src/etzah/main.py`)
    - Implements MCP protocol
    - Routes tool calls to appropriate handlers
    - Manages server lifecycle
 
 ### Adding New Tools
 
-Create a new file in `src/council/tools/`:
+Create a new file in `src/etzah/tools/`:
 
 ```python
 from .base import MCPTool, ToolOutput, get_model_manager
@@ -234,8 +234,8 @@ class MyNewTool(MCPTool):
         return ToolOutput(success=True, result=response)
 ```
 
-Then export it in `src/council/tools/__init__.py` for the package API; discovery
-(`src/council/core/registry.py`) finds it by file, not by that export.
+Then export it in `src/etzah/tools/__init__.py` for the package API; discovery
+(`src/etzah/core/registry.py`) finds it by file, not by that export.
 
 If the tool's answer depends only on its input and the model, override `is_cacheable(parameters)` to return True so repeated calls are served from cache. Never do this for a tool that reads or changes server state.
 
@@ -245,31 +245,31 @@ A tool that makes several model calls can call `report_progress(done, total, mes
 
 ### API Keys
 Keys are stored as encrypted systemd user credentials, not in `.env`:
-`scripts/set-secret.sh NAME` adds or replaces NAME in `~/.claude-mcp-servers/council/credentials/keys.cred`
+`scripts/set-secret.sh NAME` adds or replaces NAME in `~/.claude-mcp-servers/etzah/credentials/keys.cred`
 (one credential holding every key as NAME=value lines; host key + TPM2, not bound to firmware
-state), and `src/council/credentials.py` decrypts it lazily — on the server's first tool call, or at initialize when a key is already set in the environment. One file means one TPM decrypt
+state), and `src/etzah/credentials.py` decrypts it lazily — on the server's first tool call, or at initialize when a key is already set in the environment. One file means one TPM decrypt
 (about 3 s; the TPM serializes them, so separate files would cost 3 s each). Older per-key
 `NAME.cred` files still load for names keys.cred lacks, and cost nothing otherwise. An environment variable set before startup beats a credential; a credential
 beats a `.env` line.
 Never print a key. Pipe it straight into `set-secret.sh` instead.
 - `OPENROUTER_API_KEY` (required)
 - `ZAI_CODING_API_KEY` (optional): GLM models the Z.ai coding plan carries are routed
-  there (`src/council/providers/zai.py`), with one OpenRouter retry on failure. On this
-  Deck it is council's own key, stored by hand into the keys store (Lila, 2026-10-23;
-  council no longer borrows Tzurot's Railway key):
-  `printf %s "$ZAI_CODING_API_KEY" | ~/Projects/council-mcp-server/scripts/set-secret.sh ZAI_CODING_API_KEY`
+  there (`src/etzah/providers/zai.py`), with one OpenRouter retry on failure. On this
+  Deck it is etzah's own key, stored by hand into the keys store (Lila, 2026-10-23;
+  etzah no longer borrows Tzurot's Railway key):
+  `printf %s "$ZAI_CODING_API_KEY" | ~/Projects/etzah-mcp-server/scripts/set-secret.sh ZAI_CODING_API_KEY`
   (the key is never printed and never read out of Railway; rotate it there on a breach).
 
 ### Environment Variables
 ```bash
 # Optional
-COUNCIL_DEFAULT_MODEL=~openai/gpt-sol-latest       # Default model
-COUNCIL_CACHE_TTL=3600                              # Model cache TTL (1 hour)
-COUNCIL_TIMEOUT=600000                              # Request timeout (10 min, in ms)
-COUNCIL_CLI_TIMEOUT=600                             # CLI provider timeout in seconds (defaults to COUNCIL_TIMEOUT=600s; CLI timeouts fail directly without OpenRouter fallback)
-COUNCIL_DEBUG=1                                     # Enable debug logging
-COUNCIL_AGY_CLI=1                                   # Route agy-native Gemini IDs (gemini-4-*, gemini-3.8-flash*, gemini-{pro,flash}{,-latest}) via local agy first; set COUNCIL_AGY_MODEL_MAP to map other Gemini IDs (e.g. google/gemini-2.5-flash)
-COUNCIL_CLAUDE_CLI=1                                # Route explicit Anthropic models via isolated claude -p first (set COUNCIL_CLAUDE_MODEL_MAP for custom aliases)
+ETZAH_DEFAULT_MODEL=~openai/gpt-sol-latest       # Default model
+ETZAH_CACHE_TTL=3600                              # Model cache TTL (1 hour)
+ETZAH_TIMEOUT=600000                              # Request timeout (10 min, in ms)
+ETZAH_CLI_TIMEOUT=600                             # CLI provider timeout in seconds (defaults to ETZAH_TIMEOUT=600s; CLI timeouts fail directly without OpenRouter fallback)
+ETZAH_DEBUG=1                                     # Enable debug logging
+ETZAH_AGY_CLI=1                                   # Route agy-native Gemini IDs (gemini-4-*, gemini-3.8-flash*, gemini-{pro,flash}{,-latest}) via local agy first; set ETZAH_AGY_MODEL_MAP to map other Gemini IDs (e.g. google/gemini-2.5-flash)
+ETZAH_CLAUDE_CLI=1                                # Route explicit Anthropic models via isolated claude -p first (set ETZAH_CLAUDE_MODEL_MAP for custom aliases)
 ```
 
 ### Model Selection
@@ -277,8 +277,8 @@ COUNCIL_CLAUDE_CLI=1                                # Route explicit Anthropic m
 2. Can be changed with `set_model` tool
 3. Can be overridden per-request with `model` parameter
 4. Recommendations (`recommend_model`, the `server_info` guide) come from
-   `src/council/discovery/model_registry.py`. It leaves out Anthropic models on purpose:
-   Claude Code can spawn its own Claude agents, so council is for other families.
+   `src/etzah/discovery/model_registry.py`. It leaves out Anthropic models on purpose:
+   Claude Code can spawn its own Claude agents, so etzah is for other families.
    `make check-models` lists registry IDs that OpenRouter has dropped.
    When refreshing the registry, rank OpenAI, Google, DeepSeek, Kimi, GLM, Qwen, MiniMax and Mistral, and give the Chinese open-weight families (GLM, Kimi, Qwen, DeepSeek, MiniMax) full entries, not free-tier footnotes: the owner leans on them across her projects. Never propose a Claude default; `test_no_anthropic_models` enforces the exclusion, and an explicit `model="~anthropic/..."` override still works. Never add xAI/Grok anywhere (registry, recommendations, docs): the owner's ethical line, not reopened by benchmarks; `test_no_xai_models` guards the curated model IDs (registry, recommendations, free tier), and docs rely on review. Prefer OpenRouter's floating `~vendor/family-latest` aliases so entries don't go stale. The default stays `~openai/gpt-sol-latest` by the owner's choice; GLM on the Z.ai plan is close to free (her plan use peaks around 60% a week).
 
@@ -290,14 +290,14 @@ COUNCIL_CLAUDE_CLI=1                                # Route explicit Anthropic m
 .venv/bin/python -m pytest tests/ -v
 
 # Run with coverage
-.venv/bin/python -m pytest tests/ --cov=council --cov-report=term-missing
+.venv/bin/python -m pytest tests/ --cov=etzah --cov-report=term-missing
 
 # Run specific test file
-.venv/bin/python -m pytest tests/unit/test_council/test_manager.py -v
+.venv/bin/python -m pytest tests/unit/test_etzah/test_manager.py -v
 ```
 
 ### Test Structure
-- `tests/unit/test_council/` - Unit tests for new Council components
+- `tests/unit/test_etzah/` - Unit tests for new Etzah components
 - `tests/unit/` - Unit tests for shared components
 - `tests/integration/` - Integration tests
 
@@ -309,17 +309,17 @@ COUNCIL_CLAUDE_CLI=1                                # Route explicit Anthropic m
 mcp__council__server_info
 
 # Check logs
-tail -f ~/.claude-mcp-servers/council/logs/council-mcp-server.log
+tail -f ~/.claude-mcp-servers/etzah/logs/etzah-mcp-server.log
 ```
 
 ### Common Issues
 1. **"No API Key"** - Store it: `scripts/set-secret.sh OPENROUTER_API_KEY`, then reconnect
 2. **Model not available** - Check model ID with list_models
-3. **Timeout errors** - Increase COUNCIL_TIMEOUT
+3. **Timeout errors** - Increase ETZAH_TIMEOUT
 4. **Rate limits** - OpenRouter has per-model rate limits
-5. **Council serves no keys** - Check `$XDG_RUNTIME_DIR/council/tpm-stalled`. Keys decrypt on the first tool call (at initialize instead when a key is already set in the environment), taking turns through the lock `$XDG_RUNTIME_DIR/council/decrypt.lock` (15 s wait). A timed-out decrypt writes `tpm-stalled`, and decrypts then skip the TPM for 5 minutes; a reboot clears it. The server retries the decrypt on its next tool call (at most every 30 s, `KEY_RETRY_COOLDOWN_SECONDS` in `main.py`), so it recovers without a reconnect once the TPM is free. Cause seen 2026-09-24: parallel headless `claude -p` workers each started council and wedged the TPM queue (16+ D-state kworkers). Headless `claude -p` calls must pass `--strict-mcp-config` so they load no MCP servers.
-6. **Stale server in a long-lived session** - If `server_info` shows a default model other than `COUNCIL_DEFAULT_MODEL` in the installed `.env` (e.g. `anthropic/claude-opus-4.6`), the process predates the current install. Its GLM calls then go through billed OpenRouter (the `[Model: …]` label lacks `· Z.ai plan`). Pass `model:` explicitly, or reconnect (`/mcp` → council → Reconnect).
-7. **Old server process after a reconnect** - Claude Code keeps the replaced server process alive, idle, until the session exits. Stopping it by PID with `kill -TERM <pid>` is safe; council keeps working (tested 2026-09-23). List first and kill by PID, never by pattern.
+5. **Etzah serves no keys** - Check `$XDG_RUNTIME_DIR/etzah/tpm-stalled`. Keys decrypt on the first tool call (at initialize instead when a key is already set in the environment), taking turns through the lock `$XDG_RUNTIME_DIR/etzah/decrypt.lock` (15 s wait). A timed-out decrypt writes `tpm-stalled`, and decrypts then skip the TPM for 5 minutes; a reboot clears it. The server retries the decrypt on its next tool call (at most every 30 s, `KEY_RETRY_COOLDOWN_SECONDS` in `main.py`), so it recovers without a reconnect once the TPM is free. Cause seen 2026-09-24: parallel headless `claude -p` workers each started etzah and wedged the TPM queue (16+ D-state kworkers). Headless `claude -p` calls must pass `--strict-mcp-config` so they load no MCP servers.
+6. **Stale server in a long-lived session** - If `server_info` shows a default model other than `ETZAH_DEFAULT_MODEL` in the installed `.env` (e.g. `anthropic/claude-opus-4.6`), the process predates the current install. Its GLM calls then go through billed OpenRouter (the `[Model: …]` label lacks `· Z.ai plan`). Pass `model:` explicitly, or reconnect (`/mcp` → council → Reconnect).
+7. **Old server process after a reconnect** - Claude Code keeps the replaced server process alive, idle, until the session exits. Stopping it by PID with `kill -TERM <pid>` is safe; etzah keeps working (tested 2026-09-23). List first and kill by PID, never by pattern.
 8. **Context windows** - OpenRouter's headline `context_length` is the largest window ANY provider serves (GLM-5.3 shows 1.31M because of Cloudflare; Z.ai and most hosts serve 1M). Read real per-provider windows from `/api/v1/models/<id>/endpoints`. Registry `context_window` is the median across providers.
 
 ## Quick Command Reference
@@ -342,12 +342,12 @@ mcp__council__set_model            # Change active model
 
 # Configuration
 scripts/set-secret.sh OPENROUTER_API_KEY   # Store the key (encrypted)
-vim ~/.claude-mcp-servers/council/.env     # Optional settings (default model, TTL, timeout)
+vim ~/.claude-mcp-servers/etzah/.env     # Optional settings (default model, TTL, timeout)
 ```
 
 ## Version History
 
-- **v4.0.0**: Council - Multi-model support via OpenRouter
+- **v4.0.0**: Etzah - Multi-model support via OpenRouter
 - **v3.0.0**: Modular architecture with bundler
 - **v2.0.0**: Dual-model support with fallback
 - **v1.0.0**: Initial Gemini integration
@@ -359,4 +359,4 @@ vim ~/.claude-mcp-servers/council/.env     # Optional settings (default model, T
 3. **OpenRouter pricing** - Some models are free, others are paid
 4. **Updates require a reconnect** - Run `scripts/install.sh`, then `/mcp` → council → Reconnect
 
-Remember: Council enhances Claude's capabilities through collaboration with any AI model. Use the right model for each task!
+Remember: Etzah enhances Claude's capabilities through collaboration with any AI model. Use the right model for each task!

@@ -1,4 +1,4 @@
-# Council MCP Server: Improvement Ideas
+# Etzah MCP Server: Improvement Ideas
 
 Open ideas and recorded decisions moved to the backlog.md store (`backlog/`)
 on 2026-11-19, per the fleet-wide tracking ruling of 2026-11-19: six deferred

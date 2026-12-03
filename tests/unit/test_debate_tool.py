@@ -7,9 +7,9 @@ from unittest.mock import Mock, patch
 
 import pytest
 
-from council.providers.base import RateLimitError
-from council.tools.base import progress_reporter
-from council.tools.debate import DEFAULT_PANEL, PRIVATE_DEFAULT_PANEL, DebateTool
+from etzah.providers.base import RateLimitError
+from etzah.tools.base import progress_reporter
+from etzah.tools.debate import DEFAULT_PANEL, PRIVATE_DEFAULT_PANEL, DebateTool
 
 
 def replying_manager(fail_models=(), delay=0.0, fail_rebuttals=(), empty_models=()):
@@ -63,7 +63,7 @@ def manager():
 @pytest.fixture
 def server(manager):
     """Install a fake server instance exposing model_manager."""
-    with patch("council._server_instance", SimpleNamespace(model_manager=manager)):
+    with patch("etzah._server_instance", SimpleNamespace(model_manager=manager)):
         yield
 
 
@@ -123,7 +123,7 @@ class TestDebateValidation:
     @pytest.mark.asyncio
     async def test_manager_unavailable(self):
         """With no server instance, the tool reports it."""
-        with patch("council._server_instance", None):
+        with patch("etzah._server_instance", None):
             result = await DebateTool().execute({"topic": "x"})
         assert result.success is False
         assert result.error == "Model manager not available"
@@ -224,7 +224,7 @@ class TestDebateRun:
     async def test_openings_run_concurrently(self):
         """All three openings are in flight at the same time."""
         slow = replying_manager(delay=0.1)
-        with patch("council._server_instance", SimpleNamespace(model_manager=slow)):
+        with patch("etzah._server_instance", SimpleNamespace(model_manager=slow)):
             result = await DebateTool().execute({"topic": "x", "rounds": 1})
 
         assert result.success is True
@@ -238,7 +238,7 @@ class TestDebateFailures:
     async def test_failed_debater_is_noted_and_dropped(self):
         """A debater that fails its opening is reported and sits out the rebuttals."""
         manager = replying_manager(fail_models={"~moonshotai/kimi-latest"})
-        with patch("council._server_instance", SimpleNamespace(model_manager=manager)):
+        with patch("etzah._server_instance", SimpleNamespace(model_manager=manager)):
             result = await DebateTool().execute({"topic": "x"})
 
         assert result.success is True
@@ -251,7 +251,7 @@ class TestDebateFailures:
     async def test_too_few_answers_is_an_error(self):
         """With fewer than two openings there is no debate."""
         manager = replying_manager(fail_models={"~z-ai/glm-latest", "~moonshotai/kimi-latest"})
-        with patch("council._server_instance", SimpleNamespace(model_manager=manager)):
+        with patch("etzah._server_instance", SimpleNamespace(model_manager=manager)):
             result = await DebateTool().execute({"topic": "x"})
 
         assert result.success is False
@@ -262,7 +262,7 @@ class TestDebateFailures:
     async def test_failed_synthesis_keeps_the_transcript(self):
         """If the synthesis fails the debate itself is still returned."""
         manager = replying_manager(fail_models={"~openai/gpt-luna-latest"})
-        with patch("council._server_instance", SimpleNamespace(model_manager=manager)):
+        with patch("etzah._server_instance", SimpleNamespace(model_manager=manager)):
             result = await DebateTool().execute(
                 {"topic": "x", "rounds": 1, "synthesis_model": "~openai/gpt-luna-latest"}
             )
@@ -276,7 +276,7 @@ class TestDebateFailures:
     async def test_empty_reply_counts_as_a_failure(self):
         """A blank opening is reported, sits out later rounds, and vetoes caching."""
         manager = replying_manager(empty_models={"~moonshotai/kimi-latest"})
-        with patch("council._server_instance", SimpleNamespace(model_manager=manager)):
+        with patch("etzah._server_instance", SimpleNamespace(model_manager=manager)):
             result = await DebateTool().execute({"topic": "x"})
 
         assert result.success is True
@@ -288,7 +288,7 @@ class TestDebateFailures:
     async def test_failed_rebuttal_is_noted_and_vetoes_caching(self):
         """A rebuttal that fails after a good opening marks the debate incomplete."""
         manager = replying_manager(fail_rebuttals={"~z-ai/glm-latest"})
-        with patch("council._server_instance", SimpleNamespace(model_manager=manager)):
+        with patch("etzah._server_instance", SimpleNamespace(model_manager=manager)):
             result = await DebateTool().execute({"topic": "x"})
 
         assert result.success is True
@@ -311,7 +311,7 @@ class TestDebateProgress:
         """Run a debate, returning the (progress, total, message) reports."""
         reports = []
         with (
-            patch("council._server_instance", SimpleNamespace(model_manager=manager)),
+            patch("etzah._server_instance", SimpleNamespace(model_manager=manager)),
             progress_reporter(lambda *report: reports.append(report)),
         ):
             await DebateTool().execute(parameters)
@@ -393,7 +393,7 @@ class TestDebateCriteriaAndPrivacy:
         """private_only switches the default panel and picks a non-Claude independent synth."""
         manager = replying_manager(fail_models={PRIVATE_DEFAULT_PANEL[2]})
         manager.active_model = "~moonshotai/kimi-latest"
-        with patch("council._server_instance", SimpleNamespace(model_manager=manager)):
+        with patch("etzah._server_instance", SimpleNamespace(model_manager=manager)):
             result = await DebateTool().execute(
                 {"topic": "Sensitive design", "rounds": 1, "private_only": True}
             )
@@ -410,7 +410,7 @@ class TestDebateCriteriaAndPrivacy:
     async def test_missing_criteria_table_warns_and_vetoes_caching(self):
         """A synthesis that omits a Markdown criteria table warns and sets cacheable=False."""
         manager = replying_manager()
-        with patch("council._server_instance", SimpleNamespace(model_manager=manager)):
+        with patch("etzah._server_instance", SimpleNamespace(model_manager=manager)):
             result = await DebateTool().execute(
                 {
                     "topic": "Storage choice",
@@ -452,7 +452,7 @@ class TestDebateCriteriaAndPrivacy:
         # Case 1: 2-model private debate where active_model spoke -> picks independent Mistral
         two_mgr = replying_manager()
         two_mgr.active_model = "~openai/gpt-sol-latest"
-        with patch("council._server_instance", SimpleNamespace(model_manager=two_mgr)):
+        with patch("etzah._server_instance", SimpleNamespace(model_manager=two_mgr)):
             two_res = await DebateTool().execute(
                 {
                     "topic": "Auth flow",
@@ -469,7 +469,7 @@ class TestDebateCriteriaAndPrivacy:
         # falls back to speaking[0].model without ever defaulting to Claude, and tags it!
         priv_mgr = replying_manager()
         priv_mgr.active_model = PRIVATE_DEFAULT_PANEL[0]
-        with patch("council._server_instance", SimpleNamespace(model_manager=priv_mgr)):
+        with patch("etzah._server_instance", SimpleNamespace(model_manager=priv_mgr)):
             priv_res = await DebateTool().execute(
                 {"topic": "Auth flow", "rounds": 1, "private_only": True}
             )
@@ -481,7 +481,7 @@ class TestDebateCriteriaAndPrivacy:
 
         pub_mgr = replying_manager()
         pub_mgr.active_model = DEFAULT_PANEL[0]
-        with patch("council._server_instance", SimpleNamespace(model_manager=pub_mgr)):
+        with patch("etzah._server_instance", SimpleNamespace(model_manager=pub_mgr)):
             pub_res = await DebateTool().execute({"topic": "Auth flow", "rounds": 1})
         assert pub_res.success is True
         assert "*(participating model)*" in pub_res.result

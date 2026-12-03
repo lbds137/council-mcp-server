@@ -4,7 +4,7 @@
 Floating "~vendor/family-latest" aliases follow new releases on their own, but
 pinned IDs and :free routes disappear without notice, and a context window
 changes when an alias moves to a new model. Run this when refreshing
-src/council/discovery/model_registry.py. Exits 1 if any ID is gone or any
+src/etzah/discovery/model_registry.py. Exits 1 if any ID is gone or any
 recorded window no longer matches what most providers serve.
 """
 
@@ -16,12 +16,12 @@ import httpx
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-from council.discovery.model_registry import (  # noqa: E402
+from etzah.discovery.model_registry import (  # noqa: E402
     FREE_TIER_MODELS,
     MODEL_REGISTRY,
     TASK_RECOMMENDATIONS,
 )
-from council.tools.debate import DEFAULT_PANEL, PRIVATE_DEFAULT_PANEL  # noqa: E402
+from etzah.tools.debate import DEFAULT_PANEL, PRIVATE_DEFAULT_PANEL  # noqa: E402
 
 OPENROUTER_MODELS_URL = "https://openrouter.ai/api/v1/models"
 

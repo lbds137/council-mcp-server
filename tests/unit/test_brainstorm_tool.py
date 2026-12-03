@@ -8,7 +8,7 @@ from unittest.mock import Mock, patch
 
 import pytest
 
-from council.tools.brainstorm import BrainstormTool
+from etzah.tools.brainstorm import BrainstormTool
 
 
 @pytest.fixture
@@ -66,18 +66,18 @@ class TestBrainstormTool:
         )
 
         # Mock the server instance
-        mock_council = Mock()
+        mock_etzah = Mock()
         mock_server_instance = Mock()
         mock_server_instance.model_manager = mock_model_manager
-        mock_council._server_instance = mock_server_instance
+        mock_etzah._server_instance = mock_server_instance
 
-        with patch.dict(sys.modules, {"council": mock_council}):
+        with patch.dict(sys.modules, {"etzah": mock_etzah}):
             result = await tool.execute({"topic": "AI applications in healthcare"})
 
         assert result.success is True
         assert "💡 Brainstorming Results:" in result.result
         assert "Here are some brainstorming ideas..." in result.result
-        assert "[Model: primary-model]" in result.result  # Council always shows model
+        assert "[Model: primary-model]" in result.result  # Etzah always shows model
 
         # Verify prompt was built correctly
         mock_model_manager.generate_content.assert_called_once()
@@ -97,12 +97,12 @@ class TestBrainstormTool:
         )
 
         # Mock the server instance
-        mock_council = Mock()
+        mock_etzah = Mock()
         mock_server_instance = Mock()
         mock_server_instance.model_manager = mock_model_manager
-        mock_council._server_instance = mock_server_instance
+        mock_etzah._server_instance = mock_server_instance
 
-        with patch.dict(sys.modules, {"council": mock_council}):
+        with patch.dict(sys.modules, {"etzah": mock_etzah}):
             result = await tool.execute(
                 {
                     "topic": "Mobile app ideas",
@@ -131,12 +131,12 @@ class TestBrainstormTool:
         )
 
         # Mock the server instance
-        mock_council = Mock()
+        mock_etzah = Mock()
         mock_server_instance = Mock()
         mock_server_instance.model_manager = mock_model_manager
-        mock_council._server_instance = mock_server_instance
+        mock_etzah._server_instance = mock_server_instance
 
-        with patch.dict(sys.modules, {"council": mock_council}):
+        with patch.dict(sys.modules, {"etzah": mock_etzah}):
             result = await tool.execute({"topic": "Test topic"})
 
         assert result.success is True
@@ -152,12 +152,12 @@ class TestBrainstormTool:
         mock_model_manager.generate_content.side_effect = Exception("API Error")
 
         # Mock the server instance
-        mock_council = Mock()
+        mock_etzah = Mock()
         mock_server_instance = Mock()
         mock_server_instance.model_manager = mock_model_manager
-        mock_council._server_instance = mock_server_instance
+        mock_etzah._server_instance = mock_server_instance
 
-        with patch.dict(sys.modules, {"council": mock_council}):
+        with patch.dict(sys.modules, {"etzah": mock_etzah}):
             result = await tool.execute({"topic": "Test topic"})
 
         assert result.success is False
@@ -171,12 +171,12 @@ class TestBrainstormTool:
         mock_model_manager.generate_content.side_effect = Exception("Test error")
 
         # Mock the server instance
-        mock_council = Mock()
+        mock_etzah = Mock()
         mock_server_instance = Mock()
         mock_server_instance.model_manager = mock_model_manager
-        mock_council._server_instance = mock_server_instance
+        mock_etzah._server_instance = mock_server_instance
 
-        with patch.dict(sys.modules, {"council": mock_council}):
+        with patch.dict(sys.modules, {"etzah": mock_etzah}):
             with caplog.at_level(logging.ERROR):
                 await tool.execute({"topic": "Test topic"})
 
@@ -211,12 +211,12 @@ class TestBrainstormTool:
         mock_model_manager.generate_content.return_value = ("Response", "primary-model")
 
         # Mock the server instance
-        mock_council = Mock()
+        mock_etzah = Mock()
         mock_server_instance = Mock()
         mock_server_instance.model_manager = mock_model_manager
-        mock_council._server_instance = mock_server_instance
+        mock_etzah._server_instance = mock_server_instance
 
-        with patch.dict(sys.modules, {"council": mock_council}):
+        with patch.dict(sys.modules, {"etzah": mock_etzah}):
             # Reset the mock to track calls separately
             mock_model_manager.reset_mock()
 

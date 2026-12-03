@@ -7,7 +7,7 @@ from unittest.mock import Mock, patch
 
 import pytest
 
-from council.tools.base import (
+from etzah.tools.base import (
     MCPTool,
     ToolOutput,
     get_model_manager,
@@ -155,20 +155,20 @@ class TestServerLookup:
 
     def test_nothing_before_the_server_starts(self):
         """With no server instance, both lookups return None."""
-        with patch("council._server_instance", None):
+        with patch("etzah._server_instance", None):
             assert get_server() is None
             assert get_model_manager() is None
 
     def test_server_without_a_manager_yet(self):
         """A server whose manager isn't initialized gives no manager."""
-        with patch("council._server_instance", SimpleNamespace(model_manager=None)):
+        with patch("etzah._server_instance", SimpleNamespace(model_manager=None)):
             assert get_model_manager() is None
 
     def test_reads_the_current_instance_at_call_time(self):
         """The lookup sees an instance set after the tools module was imported."""
         manager = Mock()
         server = SimpleNamespace(model_manager=manager)
-        with patch("council._server_instance", server):
+        with patch("etzah._server_instance", server):
             assert get_server() is server
             assert get_model_manager() is manager
 

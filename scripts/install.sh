@@ -1,20 +1,20 @@
 #!/bin/bash
-# Install or update the Council MCP server.
+# Install or update the Etzah MCP server.
 #
-# Installs the council package, as of the commit checked out in this repo, into
+# Installs the etzah package, as of the commit checked out in this repo, into
 # its own venv, and puts launcher.py from that commit beside it. It installs the
 # commit straight from git, so uncommitted edits and leftovers in build/ never
 # ship, and INSTALLED names exactly what is running. To roll back, check out an
 # earlier commit and run this script again.
 #
-# COUNCIL_MCP_DIR installs somewhere other than ~/.claude-mcp-servers/council
+# ETZAH_MCP_DIR installs somewhere other than ~/.claude-mcp-servers/etzah
 # (used to try an install without touching the live one).
 
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 PROJECT_ROOT="$(dirname "$SCRIPT_DIR")"
-MCP_DIR="${COUNCIL_MCP_DIR:-$HOME/.claude-mcp-servers/council}"
+MCP_DIR="${ETZAH_MCP_DIR:-$HOME/.claude-mcp-servers/etzah}"
 VENV_DIR="$MCP_DIR/.venv"
 PYTHON_VERSION="3.13"
 
@@ -29,9 +29,9 @@ if [ -n "$(git -C "$PROJECT_ROOT" status --porcelain)" ]; then
 fi
 
 if [ -d "$VENV_DIR" ]; then
-    echo "🔄 Updating Council MCP Server in $MCP_DIR"
+    echo "🔄 Updating Etzah MCP Server in $MCP_DIR"
 else
-    echo "🚀 Installing Council MCP Server in $MCP_DIR"
+    echo "🚀 Installing Etzah MCP Server in $MCP_DIR"
 fi
 
 mkdir -p "$MCP_DIR"
@@ -47,11 +47,11 @@ if [ ! -d "$VENV_DIR" ]; then
     fi
 fi
 
-echo "📦 Installing council $SHORT and its dependencies..."
+echo "📦 Installing etzah $SHORT and its dependencies..."
 SOURCE="git+file://$PROJECT_ROOT@$COMMIT"
 "$VENV_DIR/bin/pip" install --quiet --upgrade pip
 # The first command installs any missing dependencies. pip counts the same version
-# from git as already installed, so the second replaces council itself every time.
+# from git as already installed, so the second replaces etzah itself every time.
 "$VENV_DIR/bin/pip" install --quiet "$SOURCE"
 "$VENV_DIR/bin/pip" install --quiet --force-reinstall --no-deps "$SOURCE"
 # Via a temporary name, so a failed git show can't leave the live launcher empty
@@ -59,7 +59,7 @@ git -C "$PROJECT_ROOT" show "$COMMIT:launcher.py" > "$MCP_DIR/launcher.py.new"
 mv "$MCP_DIR/launcher.py.new" "$MCP_DIR/launcher.py"
 
 # Fail here, not at the next reconnect, if the install can't even import
-"$VENV_DIR/bin/python" -c "import council.main"
+"$VENV_DIR/bin/python" -c "import etzah.main"
 
 printf 'commit: %s\ninstalled: %s\n' "$COMMIT" "$(date '+%Y-%m-%d %H:%M:%S %Z')" \
     > "$MCP_DIR/INSTALLED"
@@ -75,6 +75,6 @@ echo ""
 echo "📋 Next steps:"
 echo "   - First install: store your OpenRouter key with scripts/set-secret.sh OPENROUTER_API_KEY,"
 echo "     then register the server with Claude Code:"
-echo "       claude mcp add council -s user -- $VENV_DIR/bin/python $MCP_DIR/launcher.py"
+echo "       claude mcp add etzah -s user -- $VENV_DIR/bin/python $MCP_DIR/launcher.py"
 echo "     (Claude Desktop: command \"$VENV_DIR/bin/python\", args [\"$MCP_DIR/launcher.py\"])"
-echo "   - Update: reconnect council in each open Claude Code session (/mcp → council → Reconnect)"
+echo "   - Update: reconnect etzah in each open Claude Code session (/mcp → etzah → Reconnect)"

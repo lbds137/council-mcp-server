@@ -6,7 +6,7 @@ from unittest.mock import Mock, patch
 
 import pytest
 
-from council.tools.code_review import CodeReviewTool
+from etzah.tools.code_review import CodeReviewTool
 
 
 @pytest.fixture
@@ -21,7 +21,7 @@ def manager():
 def server(manager):
     """Install a fake server instance that exposes the manager."""
     instance = SimpleNamespace(model_manager=manager)
-    with patch("council._server_instance", instance):
+    with patch("etzah._server_instance", instance):
         yield instance
 
 
@@ -133,7 +133,7 @@ class TestCodeReviewToolExecute:
     @pytest.mark.asyncio
     async def test_manager_unavailable(self):
         """With no server instance, the tool reports it."""
-        with patch("council._server_instance", None):
+        with patch("etzah._server_instance", None):
             result = await CodeReviewTool().execute({"code": "x = 1"})
         assert result.success is False
         assert result.error == "Model manager not available"
@@ -141,7 +141,7 @@ class TestCodeReviewToolExecute:
     @pytest.mark.asyncio
     async def test_server_without_manager_is_unavailable(self):
         """A server instance whose model_manager is None counts as unavailable."""
-        with patch("council._server_instance", SimpleNamespace(model_manager=None)):
+        with patch("etzah._server_instance", SimpleNamespace(model_manager=None)):
             result = await CodeReviewTool().execute({"code": "x = 1"})
         assert result.success is False
         assert result.error == "Model manager not available"

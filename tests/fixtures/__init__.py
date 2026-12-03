@@ -1,4 +1,4 @@
-"""Test fixtures for the Council MCP server tests."""
+"""Test fixtures for the Etzah MCP server tests."""
 
 from dataclasses import dataclass, field
 from unittest.mock import Mock

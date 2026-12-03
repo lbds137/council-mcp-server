@@ -5,19 +5,19 @@ from unittest.mock import Mock, patch
 
 import pytest
 
-from council.discovery.model_registry import (
+from etzah.discovery.model_registry import (
     FREE_TIER_MODELS,
     TaskType,
     get_recommendations_for_task,
 )
-from council.tools.server_info import ServerInfoTool
+from etzah.tools.server_info import ServerInfoTool
 
 
 def extract_json_from_result(result_str: str) -> dict:
     """Extract and parse JSON from server_info result.
 
     The result format is:
-    Council MCP Server v4.0.0
+    Etzah MCP Server v4.0.0
 
     {JSON}
 
@@ -80,15 +80,15 @@ class TestServerInfoTool:
     @pytest.mark.asyncio
     async def test_execute_without_server_instance(self, tool):
         """Test execute when server instance is not available."""
-        # Mock council module without server instance
-        mock_council = Mock()
-        mock_council._server_instance = None
+        # Mock etzah module without server instance
+        mock_etzah = Mock()
+        mock_etzah._server_instance = None
 
-        with patch.dict("sys.modules", {"council": mock_council}):
+        with patch.dict("sys.modules", {"etzah": mock_etzah}):
             result = await tool.execute({})
 
         assert result.success is True
-        assert "Council MCP Server v4.0.0" in result.result
+        assert "Etzah MCP Server v4.0.0" in result.result
 
         # Parse JSON from result
         info = extract_json_from_result(result.result)
@@ -144,15 +144,15 @@ class TestServerInfoTool:
         mock_server.model_manager = mock_model_manager
         mock_server.orchestrator = mock_orchestrator
 
-        # Mock council module
-        mock_council = Mock()
-        mock_council._server_instance = mock_server
+        # Mock etzah module
+        mock_etzah = Mock()
+        mock_etzah._server_instance = mock_server
 
-        with patch.dict("sys.modules", {"council": mock_council}):
+        with patch.dict("sys.modules", {"etzah": mock_etzah}):
             result = await tool.execute({})
 
         assert result.success is True
-        assert "Council MCP Server v4.0.0" in result.result
+        assert "Etzah MCP Server v4.0.0" in result.result
 
         # Parse JSON from result
         info = extract_json_from_result(result.result)
@@ -185,11 +185,11 @@ class TestServerInfoTool:
         mock_server.model_manager = None
         mock_server.orchestrator = None
 
-        # Mock council module
-        mock_council = Mock()
-        mock_council._server_instance = mock_server
+        # Mock etzah module
+        mock_etzah = Mock()
+        mock_etzah._server_instance = mock_server
 
-        with patch.dict("sys.modules", {"council": mock_council}):
+        with patch.dict("sys.modules", {"etzah": mock_etzah}):
             result = await tool.execute({})
 
         assert result.success is True
@@ -220,11 +220,11 @@ class TestServerInfoTool:
         mock_server.cache = None
         mock_server.orchestrator = None
 
-        # Mock council module
-        mock_council = Mock()
-        mock_council._server_instance = mock_server
+        # Mock etzah module
+        mock_etzah = Mock()
+        mock_etzah._server_instance = mock_server
 
-        with patch.dict("sys.modules", {"council": mock_council}):
+        with patch.dict("sys.modules", {"etzah": mock_etzah}):
             result = await tool.execute({})
 
         # Should still succeed but stats should not be present
@@ -244,10 +244,10 @@ class TestServerInfoTool:
         mock_server = Mock()
         mock_server.tool_registry.list_tools.side_effect = Exception("Registry error")
 
-        mock_council = Mock()
-        mock_council._server_instance = mock_server
+        mock_etzah = Mock()
+        mock_etzah._server_instance = mock_server
 
-        with patch.dict("sys.modules", {"council": mock_council}):
+        with patch.dict("sys.modules", {"etzah": mock_etzah}):
             result = await tool.execute({})
 
         assert result.success is False

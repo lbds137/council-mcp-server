@@ -4,10 +4,10 @@ from typing import Any
 
 import pytest
 
-from council.core.orchestrator import ConversationOrchestrator
-from council.core.registry import ToolRegistry
-from council.services.cache import ResponseCache
-from council.tools.base import MCPTool, ToolOutput
+from etzah.core.orchestrator import ConversationOrchestrator
+from etzah.core.registry import ToolRegistry
+from etzah.services.cache import ResponseCache
+from etzah.tools.base import MCPTool, ToolOutput
 from tests.fixtures import create_mock_model_manager
 
 

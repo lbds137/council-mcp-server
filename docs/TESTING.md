@@ -7,15 +7,15 @@ make test        # .venv/bin/python -m pytest tests/ -v
 make test-cov    # with a coverage report (terminal and htmlcov/)
 
 # One file or one test
-.venv/bin/python -m pytest tests/unit/test_council/test_manager.py -v
-.venv/bin/python -m pytest tests/unit/test_council/test_manager.py -k routing -v
+.venv/bin/python -m pytest tests/unit/test_etzah/test_manager.py -v
+.venv/bin/python -m pytest tests/unit/test_etzah/test_manager.py -k routing -v
 ```
 
 PyCharm's built-in pytest runner works too; point it at `tests/`.
 
 ## Test Structure
 
-- `tests/unit/test_council/`: providers (OpenRouter, Z.ai), the model manager,
+- `tests/unit/test_etzah/`: providers (OpenRouter, Z.ai), the model manager,
   credentials, the model registry and filters, sessions
 - `tests/unit/`: one file per tool (`test_<tool>_tool.py`), plus JSON-RPC,
   `main.py`, the tool registry and which tools may be cached
