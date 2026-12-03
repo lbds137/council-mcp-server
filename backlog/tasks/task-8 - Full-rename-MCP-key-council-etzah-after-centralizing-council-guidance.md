@@ -1,10 +1,10 @@
 ---
 id: TASK-8
 title: 'Full rename: MCP key council -> etzah, after centralizing council guidance'
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-11-29T20:03:00Z'
-updated_date: '2026-12-03T22:23:00Z'
+updated_date: '2026-12-03T23:27:00Z'
 labels: []
 dependencies: []
 priority: low
