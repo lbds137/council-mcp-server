@@ -2,7 +2,7 @@
 
 from typing import Any
 
-__version__ = "4.0.0"
+__version__ = "5.0.0"
 __author__ = "lbds137"
 
 # Global server instance for tools to access

@@ -3,10 +3,9 @@
 import json
 from typing import Any
 
+from .. import __version__
 from .base import MCPTool, ToolOutput, get_server
 from .conversation import get_session_manager
-
-__version__ = "4.0.0"
 
 
 class ServerInfoTool(MCPTool):

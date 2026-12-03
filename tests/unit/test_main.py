@@ -350,7 +350,7 @@ SPACES_VALUE = value with spaces"""
         assert "result" in response
         assert response["result"]["protocolVersion"] == "2024-11-05"
         assert response["result"]["serverInfo"]["name"] == "etzah-mcp-server"
-        assert response["result"]["serverInfo"]["version"] == "4.0.0"
+        assert response["result"]["serverInfo"]["version"] == "5.0.0"
 
     def test_handle_initialize_without_api_key(self):
         """Initialize must still succeed without an API key; tool calls fail later."""
