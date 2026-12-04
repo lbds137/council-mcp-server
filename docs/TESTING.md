@@ -30,3 +30,6 @@ thing end to end, run the server from source and drive it over stdio (see
 The machine-installed push-gate hook owns the push (it checks the cloud-suite
 green stamp); ruff, mypy and the full suite run in the cloud suite and CI
 (Python 3.12 and 3.13). A push or merge with a failing gate doesn't go out.
+That gate is machine-local to this repo's maintainers: a fresh clone has
+neither the hook nor the cloud suite, and public contributors are gated by CI
+on their pull requests (plus pre-commit's checks at commit time).
