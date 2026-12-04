@@ -122,7 +122,7 @@ def test_an_etzah_keys_bundle_stores_the_new_key(shim_env, monkeypatch):
     assert "Stored OPENROUTER_API_KEY" in result.stdout.decode()
 
 
-def test_a_bundle_under_neither_name_stores_nothing(shim_env, monkeypatch):
+def test_a_bundle_under_the_wrong_name_stores_nothing(shim_env, monkeypatch):
     """Test a bundle bound to the wrong name exits 1, leaves it untouched, and shows why."""
     shim_env.bind(monkeypatch, "other-name", "ZAI_CODING_API_KEY=old-value-1\n")
     bundle_bytes = shim_env.bundle.read_bytes()
